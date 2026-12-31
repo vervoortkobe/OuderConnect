@@ -9,10 +9,10 @@ namespace OuderConnect.DAL.Extensions
 {
     public static class Registrator
     {
-        public static IServiceCollection RegisterDataAccessServices(this IServiceCollection services, IConfiguration configuration)
+        public static IServiceCollection RegisterDataAccessServices(this IServiceCollection services, string connectionString)
         {
             services.AddDbContext<OuderConnectContext>(options =>
-                options.UseSqlite(configuration.GetConnectionString("Default") ?? "Data Source=ouderconnect.db"));
+                options.UseSqlite(connectionString));
 
             services.AddScoped<IOuderRepository, OuderRepository>();
             services.AddScoped<IKindRepository, KindRepository>();

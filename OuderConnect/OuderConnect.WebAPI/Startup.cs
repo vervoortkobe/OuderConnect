@@ -1,7 +1,6 @@
 using OuderConnect.BLL.Extensions;
 using OuderConnect.DAL.Extensions;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace OuderConnect.WebAPI
@@ -28,7 +27,14 @@ namespace OuderConnect.WebAPI
                     .AllowAnyHeader());
             });
 
-            services.RegisterDataAccessServices(Configuration);
+            // Use environment variable for connection string
+            var connectionString = Environment.GetEnvironmentVariable("OUDERCONNECT_DB_CONNECTION_STRING");
+            if (string.IsNullOrEmpty(connectionString))
+            {
+                throw new InvalidOperationException("Ouderconnect DB connection string not found in environment variables. Set OUDERCONNECT_DB_CONNECTION_STRING.");
+            }
+
+            services.RegisterDataAccessServices(connectionString);
             services.RegisterServices(Configuration);
         }
 
