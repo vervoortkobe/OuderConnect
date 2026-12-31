@@ -1,0 +1,105 @@
+# See https://aka.ms/gitignore-dotnet for more information on .NET gitignore files
+# Git ignore for .NET Projects
+
+# User-specific files
+*.user
+*.suo
+*.userossettings*
+
+# Dotnet tools manifest
+.globaltools/
+
+# Release folders
+[Ww]eb[Rr]elease/
+[Oo]ut/
+[Bb]in/
+!.bin/
+
+# Debug folders
+[Dd]ebug/
+!.Debug/
+
+# Master pages
+[Mm]aster pages/
+
+# SQL Server database backup files
+*.bak
+
+# SignalR cache
+*.mscomm
+
+# Entity Framework migrations
+*.History/
+
+# Oracle Data Integrator
+*.odi
+
+# PowerBuilder
+*.pbr
+*.pjt
+*.pws
+
+# Safari cache
+*.cache
+
+# Peclipse
+.pecltp
+
+# PHP Tools for Visual Studio
+*.pch
+
+# Python Tools for Visual Studio
+*.pytools
+
+# iOS build
+*.ipa
+*.xcworkspace
+
+# C# Test Project bin/Debug folders
+**/bin/**
+**/obj/
+
+# Visual Studio solution files
+*.sln
+*.suo
+
+# NuGet
+*.nuget/
+
+# Team Foundation Version Control
+_TFS_
+
+# IIS
+*.asp
+
+# PHP
+*.php
+
+# InstallShield
+*.ism
+
+# Inno Setup
+*.iss
+
+# .NET
+*.lib
+
+# Python
+.py
+
+# node_modules
+node_modules/
+
+# Environment variables
+.env
+
+# Swagger/OpenAPI generated files
+swagger.json
+
+# Backup files
+*. backup
+
+# Generic OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini

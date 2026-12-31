@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="OuderConnectBot.API/OuderConnectBot.API.csproj" />
+  <Project Path="OuderConnectBot.Core/OuderConnectBot.Core.csproj" />
+</Solution>

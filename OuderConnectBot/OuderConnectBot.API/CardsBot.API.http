@@ -1,0 +1,6 @@
+@CardsBot.API_HostAddress = http://localhost:5001
+
+GET {{CardsBot.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

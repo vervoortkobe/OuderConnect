@@ -1,0 +1,46 @@
+{
+    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+    "type": "AdaptiveCard",
+    "version": "1.5",
+    "body": [
+        {
+            "type": "Image",
+            "url": "https://via.placeholder.com/150/8BC34A/FFFFFF?text=Child",
+            "size": "Medium",
+            "altText": "Child icon"
+        },
+        {
+            "type": "TextBlock",
+            "text": "Nieuw Kind",
+            "weight": "Bolder",
+            "size": "Large",
+            "wrap": true,
+            "spacing": "Medium"
+        },
+        {
+            "type": "FactSet",
+            "facts": [
+                {
+                    "title": "Naam:",
+                    "value": "{Naam}"
+                },
+                {
+                    "title": "Klas:",
+                    "value": "{Klas}"
+                },
+                {
+                    "title": "Ouder:",
+                    "value": "{OuderNaam}"
+                }
+            ],
+            "spacing": "Medium"
+        },
+        {
+            "type": "TextBlock",
+            "text": "Het kind is succesvol aan het ouderprofiel toegevoegd!",
+            "wrap": true,
+            "spacing": "Medium",
+            "color": "Good"
+        }
+    ]
+}

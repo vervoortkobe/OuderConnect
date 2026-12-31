@@ -1,0 +1,6 @@
+@OuderConnect.WebAPI_HostAddress = http://localhost:5128
+
+GET {{OuderConnect.WebAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
