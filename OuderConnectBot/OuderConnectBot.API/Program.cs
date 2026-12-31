@@ -1,6 +1,4 @@
 using CardsBot.Core;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,7 +8,6 @@ builder.Services.AddCors(options =>
         policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 });
 
-builder.Services.AddRestaurantChatbot();
 builder.Services.AddOuderConnectBot();
 
 builder.Services.AddControllers();

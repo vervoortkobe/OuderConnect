@@ -27,17 +27,7 @@ namespace CardsBot.API.Controllers
             string botReply = await _agentChatService.GetChatResponseAsync(request.SessionId, request.Message);
             string reply;
 
-            if (HasKey(botReply, "dishes"))
-            {
-                var dishesResponse = JsonSerializer.Deserialize<DishesResponse>(botReply) ?? new DishesResponse();
-                reply = DishesCardBuilder.Build(dishesResponse);
-            }
-            else if (HasKey(botReply, "reservation"))
-            {
-                var reservationResponse = JsonSerializer.Deserialize<ReservationResponse>(botReply) ?? new ReservationResponse();
-                reply = ReservationCardBuilder.Build(reservationResponse);
-            }
-            else if (HasKey(botReply, "parentCreated"))
+            if (HasKey(botReply, "parentCreated"))
             {
                 reply = ParentCreatedCardBuilder.Build(botReply);
             }
