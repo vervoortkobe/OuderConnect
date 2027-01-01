@@ -1,11 +1,10 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OuderConnect.DAL.Contexts;
 using OuderConnect.DAL.Repositories;
 using OuderConnect.DAL.UOW;
 
-namespace OuderConnect.DAL.Extensions
+namespace OuderConnect.DAL
 {
     public static class Registrator
     {
@@ -18,8 +17,6 @@ namespace OuderConnect.DAL.Extensions
             services.AddScoped<IKindRepository, KindRepository>();
             services.AddScoped<IAfspraakRepository, AfspraakRepository>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
-
-            return services;
         }
     }
 }
