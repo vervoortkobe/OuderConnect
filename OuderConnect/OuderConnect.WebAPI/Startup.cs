@@ -1,7 +1,5 @@
-using AutoMapper;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-using OuderConnect.BLL.AutoMapper;
 using OuderConnect.BLL.Extensions;
 
 namespace OuderConnect.WebAPI
@@ -20,14 +18,6 @@ namespace OuderConnect.WebAPI
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddControllers();
-
-            // Add AutoMapper manually (since AddAutoMapper extension not available for .NET 10)
-            var mapperConfig = new AutoMapper.MapperConfiguration(cfg =>
-            {
-                cfg.AddProfile<MappingProfile>();
-            });
-            IMapper mapper = mapperConfig.CreateMapper();
-            services.AddSingleton<IMapper>(mapper);
 
             // Add CORS policy
             services.AddCors(options =>

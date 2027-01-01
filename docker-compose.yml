@@ -1,44 +1,23 @@
-version: '3.8'
-
 services:
-  # WebAPI - OuderConnect Backend
-  ouilderconnect-api:
+  ouderconnect-webapi:
     build:
       context: ./OuderConnect.WebAPI
-      dockerfile: Dockerfile
+    container_name: ouderconnect-webapi
+    restart: always
     ports:
       - "5000:80"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - OUDERCONNECT_DB_CONNECTION_STRING=Data Source=/app/data/ouderconnect.db
-    volumes:
-      - ouilderconnect-data:/app/data
-    depends_on:
-      - nothing
 
-  # Bot API - OuderConnectBot
-  ouilderconnect-bot:
+  ouderconnect-bot-api:
     build:
       context: ./OuderConnectBot.API
-      dockerfile: Dockerfile
+    container_name: ouderconnect-bot-api
+    restart: always
     ports:
       - "5001:80"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - OUDERCONNECT_DB_CONNECTION_STRING=Data Source=/app/data/ouderconnect.db
-    volumes:
-      - ouilderconnect-bot-data:/app/data
-
-  # Database (SQLite via file persistence)
-  ouilderconnect-db:
-    image: mcr.microsoft.com/mssql-tools/ubuntu-20.04:latest
-    environment:
-      - ACCEPT_EULA=Y
-    volumes:
-      - ouilderconnect-db-data:/var/opt/mssql
+      OPENAI_API_KEY
+    depends_on:
+      - ouderconnect-webapi
 
 volumes:
-  ouilderconnect-data:
-  ouilderconnect-bot-data:
-  ouilderconnect-db-data:
+  ouderconnect-data:

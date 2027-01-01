@@ -1,14 +1,17 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-# Copy project files
-COPY OuderConnectBot.API/OuderConnectBot.API.csproj ./
-COPY OuderConnectBot.Core/OuderConnectBot.Core.csproj ./OuderConnectBot.Core/
+# Copy Bot.API project files
+COPY .\OuderConnectBot.API\OuderConnectBot.API.csproj ./
+# Copy Bot.Core project files (needed for AutoMapper, tools, etc.)
+COPY .\OuderConnectBot.Core\OuderConnectBot.Core.csproj ./OuderConnectBot.Core/
+
+# Restore dependencies
 RUN dotnet restore
 
 # Copy everything else and build
 COPY . .
-WORKDIR /src/OuderConnectBot.API
+WORKDIR .\OuderConnectBot.API
 RUN dotnet build -c Release -o /app/build
 
 # Publish
@@ -22,8 +25,11 @@ COPY --from=build /app/publish .
 
 # Set environment variables
 ENV ASPNETCORE_ENVIRONMENT=Production
-ENV OPENAI_API_KEY=sk-your-openai-api-key-here
 ENV OUDERCONNECT_DB_CONNECTION_STRING=Data Source=/app/data/ouderconnect.db
+ENV OPENAI_API_KEY=sk-your-openai-api-key-here
+
+# Create data directory
+RUN mkdir -p /app/data
 
 EXPOSE 80
 ENTRYPOINT ["dotnet", "OuderConnectBot.API.dll"]
