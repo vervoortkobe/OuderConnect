@@ -1,3 +1,4 @@
+using AutoMapper;
 using OuderConnect.BLL.DTO;
 using OuderConnect.BLL.Exceptions;
 using OuderConnect.BLL.Interfaces;
@@ -10,22 +11,24 @@ namespace OuderConnect.BLL.Services
     public class KindService : IKindService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
 
-        public KindService(IUnitOfWork unitOfWork)
+        public KindService(IUnitOfWork unitOfWork, IMapper mapper)
         {
             _unitOfWork = unitOfWork;
+            _mapper = mapper;
         }
 
         public async Task<List<KindDTO>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             var kinds = await _unitOfWork.Kinds.GetAllAsync(cancellationToken);
-            return kinds.Select(MapToDTO).ToList();
+            return _mapper.Map<List<KindDTO>>(kinds);
         }
 
         public async Task<KindDTO?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
             var kind = await _unitOfWork.Kinds.GetByIdAsync(id, cancellationToken);
-            return kind == null ? null : MapToDTO(kind);
+            return kind == null ? null : _mapper.Map<KindDTO>(kind);
         }
 
         public async Task<KindDTO> CreateAsync(CreateKindRequest request, CancellationToken cancellationToken = default)
@@ -43,7 +46,7 @@ namespace OuderConnect.BLL.Services
             _unitOfWork.Kinds.Create(kind);
             await _unitOfWork.CommitAsync(cancellationToken);
 
-            return MapToDTO(kind);
+            return _mapper.Map<KindDTO>(kind);
         }
 
         public async Task<KindDTO> UpdateAsync(int id, CreateKindRequest request, CancellationToken cancellationToken = default)
@@ -57,7 +60,7 @@ namespace OuderConnect.BLL.Services
             _unitOfWork.Kinds.Update(kind);
             await _unitOfWork.CommitAsync(cancellationToken);
 
-            return MapToDTO(kind);
+            return _mapper.Map<KindDTO>(kind);
         }
 
         public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -67,17 +70,6 @@ namespace OuderConnect.BLL.Services
 
             _unitOfWork.Kinds.Delete(id);
             await _unitOfWork.CommitAsync(cancellationToken);
-        }
-
-        private static KindDTO MapToDTO(DAL.Kind kind)
-        {
-            return new KindDTO
-            {
-                Id = kind.Id,
-                Naam = kind.Naam,
-                Klas = kind.Klas,
-                OuderId = kind.OuderId
-            };
         }
     }
 }

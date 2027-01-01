@@ -1,8 +1,7 @@
-﻿using OuderConnect.BLL.Exceptions;
+﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using OuderConnect.BLL.Interfaces;
 using OuderConnect.BLL.Services;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace OuderConnect.BLL.Extensions
 {

@@ -1,3 +1,4 @@
+using AutoMapper;
 using OuderConnect.BLL.DTO;
 using OuderConnect.BLL.Exceptions;
 using OuderConnect.BLL.Interfaces;
@@ -10,22 +11,24 @@ namespace OuderConnect.BLL.Services
     public class OuderService : IOuderService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
 
-        public OuderService(IUnitOfWork unitOfWork)
+        public OuderService(IUnitOfWork unitOfWork, IMapper mapper)
         {
             _unitOfWork = unitOfWork;
+            _mapper = mapper;
         }
 
         public async Task<List<OuderDTO>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             var ouders = await _unitOfWork.Ouders.GetAllAsync(cancellationToken);
-            return ouders.Select(MapToDTO).ToList();
+            return _mapper.Map<List<OuderDTO>>(ouders);
         }
 
         public async Task<OuderDTO?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
             var ouder = await _unitOfWork.Ouders.GetByIdAsync(id, cancellationToken);
-            return ouder == null ? null : MapToDTO(ouder);
+            return ouder == null ? null : _mapper.Map<OuderDTO>(ouder);
         }
 
         public async Task<OuderDTO> CreateAsync(CreateOuderRequest request, CancellationToken cancellationToken = default)
@@ -47,7 +50,7 @@ namespace OuderConnect.BLL.Services
             _unitOfWork.Ouders.Create(ouder);
             await _unitOfWork.CommitAsync(cancellationToken);
 
-            return MapToDTO(ouder);
+            return _mapper.Map<OuderDTO>(ouder);
         }
 
         public async Task<OuderDTO> UpdateAsync(int id, CreateOuderRequest request, CancellationToken cancellationToken = default)
@@ -69,7 +72,7 @@ namespace OuderConnect.BLL.Services
             _unitOfWork.Ouders.Update(ouder);
             await _unitOfWork.CommitAsync(cancellationToken);
 
-            return MapToDTO(ouder);
+            return _mapper.Map<OuderDTO>(ouder);
         }
 
         public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -109,18 +112,6 @@ namespace OuderConnect.BLL.Services
             {
                 throw new ConflictException($"Er bestaat al een ouder met e-mailadres '{name}'.");
             }
-        }
-
-        private static OuderDTO MapToDTO(DAL.Ouder ouder)
-        {
-            return new OuderDTO
-            {
-                Id = ouder.Id,
-                Naam = ouder.Naam,
-                Email = ouder.Email,
-                TelefoonNummer = ouder.TelefoonNummer,
-                Voorkeur = ouder.Voorkeur
-            };
         }
     }
 }

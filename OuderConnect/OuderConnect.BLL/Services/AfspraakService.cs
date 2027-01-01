@@ -1,3 +1,4 @@
+using AutoMapper;
 using OuderConnect.BLL.DTO;
 using OuderConnect.BLL.Exceptions;
 using OuderConnect.BLL.Interfaces;
@@ -10,28 +11,30 @@ namespace OuderConnect.BLL.Services
     public class AfspraakService : IAfspraakService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
 
-        public AfspraakService(IUnitOfWork unitOfWork)
+        public AfspraakService(IUnitOfWork unitOfWork, IMapper mapper)
         {
             _unitOfWork = unitOfWork;
+            _mapper = mapper;
         }
 
         public async Task<List<AfspraakDTO>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             var afspraken = await _unitOfWork.Afspraken.GetAllAsync(cancellationToken);
-            return afspraken.Select(MapToDTO).ToList();
+            return _mapper.Map<List<AfspraakDTO>>(afspraken);
         }
 
         public async Task<AfspraakDTO?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
             var afspraak = await _unitOfWork.Afspraken.GetByIdAsync(id, cancellationToken);
-            return afspraak == null ? null : MapToDTO(afspraak);
+            return afspraak == null ? null : _mapper.Map<AfspraakDTO>(afspraak);
         }
 
         public async Task<List<AfspraakDTO>> GetByKindIdAsync(int kindId, CancellationToken cancellationToken = default)
         {
             var afspraken = await _unitOfWork.Afspraken.GetByKindIdAsync(kindId, cancellationToken);
-            return afspraken.Select(MapToDTO).ToList();
+            return _mapper.Map<List<AfspraakDTO>>(afspraken);
         }
 
         public async Task<AfspraakDTO> CreateAsync(CreateAfspraakRequest request, CancellationToken cancellationToken = default)
@@ -45,8 +48,7 @@ namespace OuderConnect.BLL.Services
             var kindOuder = await _unitOfWork.Kinds.GetByIdAsync(kind.OuderId, cancellationToken);
             if (kindOuder != null)
             {
-                var bestaandeAfspraken = await _unitOfWork.Afspraken.GetByKindIdAsync(kind.OuderId, cancellationToken);
-                // Simplified check - in a real app we'd check all the parent's children's appointments
+                // In a real app we'd check all the parent's children's appointments
             }
 
             var afspraak = new DAL.Afspraak
@@ -62,7 +64,7 @@ namespace OuderConnect.BLL.Services
             _unitOfWork.Afspraken.Create(afspraak);
             await _unitOfWork.CommitAsync(cancellationToken);
 
-            return MapToDTO(afspraak);
+            return _mapper.Map<AfspraakDTO>(afspraak);
         }
 
         public async Task<AfspraakDTO> UpdateAsync(int id, UpdateAfspraakRequest request, CancellationToken cancellationToken = default)
@@ -82,7 +84,7 @@ namespace OuderConnect.BLL.Services
             _unitOfWork.Afspraken.Update(afspraak);
             await _unitOfWork.CommitAsync(cancellationToken);
 
-            return MapToDTO(afspraak);
+            return _mapper.Map<AfspraakDTO>(afspraak);
         }
 
         public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -100,20 +102,6 @@ namespace OuderConnect.BLL.Services
             {
                 throw new BadRequestException("Modus moet 'Fysiek' of 'Online' zijn.");
             }
-        }
-
-        private static AfspraakDTO MapToDTO(DAL.Afspraak afspraak)
-        {
-            return new AfspraakDTO
-            {
-                Id = afspraak.Id,
-                KindId = afspraak.KindId,
-                LeerkrachtNaam = afspraak.LeerkrachtNaam,
-                Onderwerp = afspraak.Onderwerp,
-                DatumTijd = afspraak.DatumTijd,
-                Modus = afspraak.Modus,
-                Locatie = afspraak.Locatie
-            };
         }
     }
 }
