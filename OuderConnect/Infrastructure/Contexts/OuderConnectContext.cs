@@ -17,6 +17,8 @@ public class OuderConnectContext : DbContext
 
     public DbSet<Vak> Vakken => Set<Vak>();
 
+    public DbSet<LeerkrachtVak> LeerkrachtVakken => Set<LeerkrachtVak>();
+
     public DbSet<Afspraak> Afspraken => Set<Afspraak>();
 
     public OuderConnectContext(DbContextOptions<OuderConnectContext> options) : base(options)

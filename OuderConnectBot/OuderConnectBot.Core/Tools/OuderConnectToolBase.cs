@@ -77,6 +77,10 @@ namespace CardsBot.Core.Tools
         {
             string[] formats =
             {
+                "dd/MM/yyyy HH:mm",
+                "dd/MM/yyyy HH:mm:ss",
+                "d/M/yyyy HH:mm",
+                "d/M/yyyy H:mm",
                 "yyyy-MM-ddTHH:mm",
                 "yyyy-MM-ddTHH:mm:ss",
                 "yyyy-MM-dd HH:mm",

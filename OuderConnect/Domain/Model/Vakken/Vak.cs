@@ -3,7 +3,7 @@ using Domain.Model.Leerkrachten;
 namespace Domain.Model.Vakken;
 
 /// <summary>
-/// Een schoolvak (bijvoorbeeld Wiskunde of Frans). Leerkrachten geven les in een vak.
+/// Een schoolvak (bijvoorbeeld Wiskunde of Frans). Leerkrachten kunnen meerdere vakken geven.
 /// </summary>
 public class Vak
 {

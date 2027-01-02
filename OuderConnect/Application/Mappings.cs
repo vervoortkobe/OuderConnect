@@ -20,10 +20,8 @@ public class Mappings : Profile
         CreateMap<Kind, KindDTO>();
         CreateMap<Vak, VakDTO>();
         CreateMap<Leerkracht, LeerkrachtDTO>()
-            .ForMember(dest => dest.VakId,
-                opt => opt.MapFrom(src => src.VakId))
-            .ForMember(dest => dest.Vak,
-                opt => opt.MapFrom(src => src.Vak != null ? src.Vak.Naam : string.Empty));
+            .ForMember(dest => dest.Vakken,
+                opt => opt.MapFrom(src => src.Vakken.OrderBy(v => v.Naam)));
         CreateMap<Afspraak, AfspraakDTO>()
             .ForMember(dest => dest.KindNaam,
                 opt => opt.MapFrom(src => src.Kind != null ? src.Kind.Naam : null))
@@ -38,10 +36,8 @@ public class Mappings : Profile
             .ForMember(dest => dest.LeerkrachtNaam,
                 opt => opt.MapFrom(src => src.Leerkracht != null ? src.Leerkracht.Naam : string.Empty))
             .ForMember(dest => dest.VakId,
-                opt => opt.MapFrom(src => src.Leerkracht != null ? src.Leerkracht.VakId : 0))
+                opt => opt.MapFrom(src => src.VakId))
             .ForMember(dest => dest.VakNaam,
-                opt => opt.MapFrom(src => src.Leerkracht != null && src.Leerkracht.Vak != null
-                    ? src.Leerkracht.Vak.Naam
-                    : null));
+                opt => opt.MapFrom(src => src.Vak != null ? src.Vak.Naam : null));
     }
 }

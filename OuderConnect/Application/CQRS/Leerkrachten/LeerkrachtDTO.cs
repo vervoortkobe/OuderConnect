@@ -1,3 +1,5 @@
+using Application.CQRS.Vakken;
+
 namespace Application.CQRS.Leerkrachten;
 
 public class LeerkrachtDTO
@@ -8,9 +10,7 @@ public class LeerkrachtDTO
 
     public string Email { get; set; } = string.Empty;
 
-    public int VakId { get; set; }
-
-    public string Vak { get; set; } = string.Empty;
+    public List<VakDTO> Vakken { get; set; } = new();
 
     public string Klas { get; set; } = string.Empty;
 

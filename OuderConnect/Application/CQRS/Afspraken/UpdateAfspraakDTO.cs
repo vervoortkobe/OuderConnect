@@ -6,6 +6,10 @@ public class UpdateAfspraakDTO
 
     public int? LeerkrachtId { get; set; }
 
+    public string? VakNaam { get; set; }
+
+    public int? VakId { get; set; }
+
     public string? Onderwerp { get; set; }
 
     public DateTime? DatumTijd { get; set; }

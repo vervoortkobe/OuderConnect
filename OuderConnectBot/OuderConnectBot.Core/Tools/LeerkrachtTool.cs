@@ -7,7 +7,7 @@ namespace CardsBot.Core.Tools
 {
     public class LeerkrachtTool : OuderConnectToolBase
     {
-        [Description("Searches teachers by name, subject and/or class via the API. Returns teacher id, name, e-mail, subject, class, whether they are the homeroom teacher (klastitularis), classroom, photo URL and Teams link. Leave a parameter empty to ignore it.")]
+        [Description("Searches teachers by name, subject and/or class via the API. Returns teacher id, name, e-mail, all subjects they teach (vakken), class, whether they are the homeroom teacher (klastitularis), classroom, photo URL and Teams link. Leave a parameter empty to ignore it.")]
         public async Task<List<LeerkrachtModel>> SearchLeerkrachtenAsync(
             [Description("(Part of) the teacher name, or empty string")] string naam,
             [Description("(Part of) the subject, or empty string")] string vak,
@@ -37,7 +37,7 @@ namespace CardsBot.Core.Tools
             }
         }
 
-        [Description("Gets all teachers who teach a subject by subject id from the API. Use GetAllVakkenAsync first to find the subject id. Returns teacher id, name, e-mail, subject, class, homeroom teacher flag, classroom, photo URL and Teams link.")]
+        [Description("Gets all teachers who teach a subject by subject id from the API. Use GetAllVakkenAsync first to find the subject id. Returns teacher id, name, e-mail, all subjects they teach (vakken), class, homeroom teacher flag, classroom, photo URL and Teams link.")]
         public async Task<List<LeerkrachtModel>> GetLeerkrachtenByVakAsync(
             [Description("The id of the subject")] int vakId)
         {
@@ -79,18 +79,20 @@ namespace CardsBot.Core.Tools
             return await response.Content.ReadFromJsonAsync<LeerkrachtModel>();
         }
 
-        [Description("Gives the available and taken time slots (16:00-20:00 in blocks of 20 minutes) for a teacher on a given date. Always use this when a parent or teacher asks for free time slots.")]
+        [Description("Gives an anonymous overview of all appointment slots for a teacher on a Belgian local date. The slots are 17:40-18:00, 18:00-18:20, 18:20-18:40, 18:40-19:00, 19:00-19:20, then the break 19:20-19:40, then 19:40-20:00, 20:00-20:20, 20:20-20:40, 20:40-21:00 and 21:00-21:20. Every slot has status Vrij, Bezet or Pauze; the break is included as Pauze and is never available. Occupied slots are Bezet and free slots are Vrij. No parent or child names are returned. The result contains an 'overzicht' field with the complete ready-to-show list. Always use this when a parent or teacher asks for free or occupied time slots or needs to choose a slot.")]
         public async Task<ToolResult<BeschikbareSlotsModel>> GetAvailableSlotsAsync(
             [Description("Name of the teacher, for example Mevrouw Janssens")] string leerkrachtNaam,
-            [Description("Date in format yyyy-MM-dd")] string datum)
+            [Description("Date in format dd/MM/yyyy, for example 09/03/2027")] string datum)
         {
-            if (!DateOnly.TryParseExact(datum, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+            string[] datumFormats = ["dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd"];
+
+            if (!DateOnly.TryParseExact(datum.Trim(), datumFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDatum))
             {
                 return new ToolResult<BeschikbareSlotsModel>
                 {
                     Success = false,
                     StatusCode = 400,
-                    Error = "De datum moet in het formaat yyyy-MM-dd zijn."
+                    Error = "De datum moet in het formaat dd/MM/yyyy zijn, bijvoorbeeld 09/03/2027."
                 };
             }
 
@@ -105,31 +107,30 @@ namespace CardsBot.Core.Tools
                 };
             }
 
-            var afspraken = await GetAppointmentsAsync(leerkracht.Id);
-            var dayStart = date.ToDateTime(TimeOnly.MinValue);
-
-            var takenForTeacher = afspraken
-                .Where(a => a.DatumTijd.Date == dayStart.Date)
-                .Select(a => a.DatumTijd)
-                .ToList();
-
-            var free = new List<string>();
-            var taken = new List<string>();
-
-            for (var slot = dayStart.AddHours(16); slot < dayStart.AddHours(20); slot = slot.AddMinutes(20))
+            var apiDatum = parsedDatum.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var response = await HttpClient.GetAsync($"afspraken/leerkracht/{leerkracht.Id}/timeslots?datum={apiDatum}");
+            if (!response.IsSuccessStatusCode)
             {
-                var label = slot.ToString("HH:mm");
-                var isTaken = takenForTeacher.Any(t => t >= slot && t < slot.AddMinutes(20));
-
-                if (isTaken)
+                return new ToolResult<BeschikbareSlotsModel>
                 {
-                    taken.Add(label);
-                }
-                else
-                {
-                    free.Add(label);
-                }
+                    Success = false,
+                    StatusCode = (int)response.StatusCode,
+                    Error = await ReadErrorAsync(response)
+                };
             }
+
+            var overzicht = await response.Content.ReadFromJsonAsync<TimeslotOverzichtModel>();
+            if (overzicht == null)
+            {
+                return new ToolResult<BeschikbareSlotsModel>
+                {
+                    Success = false,
+                    StatusCode = 500,
+                    Error = "Het tijdslotoverzicht kon niet worden gelezen."
+                };
+            }
+
+            var datumWeergave = parsedDatum.ToString(BelgianTime.DisplayDateFormat, CultureInfo.InvariantCulture);
 
             return new ToolResult<BeschikbareSlotsModel>
             {
@@ -138,19 +139,30 @@ namespace CardsBot.Core.Tools
                 Data = new BeschikbareSlotsModel
                 {
                     LeerkrachtNaam = leerkracht.Naam,
-                    Datum = datum,
-                    BeschikbareTijden = free,
-                    BezetteTijden = taken
+                    Datum = datumWeergave,
+                    PauzeStart = overzicht.PauzeStart,
+                    PauzeEind = overzicht.PauzeEind,
+                    PauzeTijd = $"{overzicht.PauzeStart}-{overzicht.PauzeEind}",
+                    BeschikbareTijden = overzicht.Slots.Where(s => s.Beschikbaar).Select(s => s.Tijdslot).ToList(),
+                    BezetteTijden = overzicht.Slots.Where(s => s.Bezet).Select(s => s.Tijdslot).ToList(),
+                    Slots = overzicht.Slots,
+                    Overzicht = BuildOverzicht(leerkracht.Naam, datumWeergave, overzicht.Slots)
                 }
             };
         }
 
-        private async Task<List<AfspraakModel>> GetAppointmentsAsync(int leerkrachtId)
+        private static string BuildOverzicht(string leerkrachtNaam, string datum, List<TimeslotModel> slots)
         {
-            var response = await HttpClient.GetAsync($"afspraken/leerkracht/{leerkrachtId}");
-            if (!response.IsSuccessStatusCode) return new List<AfspraakModel>();
-            var result = await response.Content.ReadFromJsonAsync<List<AfspraakModel>>();
-            return result ?? new List<AfspraakModel>();
+            var regels = slots.Select(slot =>
+            {
+                var status = !string.IsNullOrWhiteSpace(slot.Status)
+                    ? slot.Status
+                    : slot.Pauze ? "Pauze" : slot.Bezet ? "Bezet" : "Vrij";
+
+                return $"- {slot.Tijdslot}: {status}";
+            });
+
+            return $"Tijdsloten voor {leerkrachtNaam} op {datum}:{Environment.NewLine}{string.Join(Environment.NewLine, regels)}";
         }
     }
 }

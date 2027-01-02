@@ -35,7 +35,7 @@ Accept: application/json
 GET {{WebAPI_HostAddress}}/api/leerkrachten
 Accept: application/json
 
-### Leerkrachten zoeken op vak en klas
+### Leerkrachten zoeken op vak en klas (elke leerkracht kan meerdere vakken hebben)
 GET {{WebAPI_HostAddress}}/api/leerkrachten?vak=Wiskunde&klas=3A
 Accept: application/json
 
@@ -65,12 +65,17 @@ Content-Type: application/json
 GET {{WebAPI_HostAddress}}/api/kinderen/ouder/1
 Accept: application/json
 
-### Afspraak aanmaken
+### Anoniem bezettingsoverzicht van alle tijdsloten van een leerkracht op een datum (inclusief pauze 19:20-19:40 met status Pauze)
+GET {{WebAPI_HostAddress}}/api/afspraken/leerkracht/1/timeslots?datum=2027-03-09
+Accept: application/json
+
+### Afspraak aanmaken (vak + leerkracht die dat vak geeft)
 POST {{WebAPI_HostAddress}}/api/afspraken
 Content-Type: application/json
 
 {
   "leerkrachtNaam": "Mevrouw Janssens",
+  "vakNaam": "Wiskunde",
   "onderwerp": "Wiskunde",
   "datumTijd": "2027-02-10T18:00:00",
   "modus": "Fysiek",

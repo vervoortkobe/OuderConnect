@@ -24,5 +24,5 @@ Content-Type: application/json
 
 {
   "sessionId": "demo-leerkracht-1",
-  "message": "Ik ben leerkracht Mevrouw Janssens. Welke afspraken heb ik op 10 februari 2027?"
+  "message": "Ik ben leerkracht Mevrouw Janssens. Welke afspraken heb ik op 09/03/2027?"
 }

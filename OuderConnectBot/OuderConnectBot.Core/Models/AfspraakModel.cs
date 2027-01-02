@@ -48,5 +48,9 @@ namespace CardsBot.Core.Models
 
         [JsonPropertyName("locatie")]
         public string Locatie { get; set; } = string.Empty; // klaslokaal of Teams URL
+
+        // Door de bot berekende herinnering voor toekomstige afspraken (niet afkomstig van de API).
+        [JsonPropertyName("herinnering")]
+        public string? Herinnering { get; set; }
     }
 }

@@ -27,8 +27,8 @@ public class GetAllQueryHandler(IUnitOfWork uow, IMapper mapper) : IRequestHandl
             .Where(l =>
                 (string.IsNullOrWhiteSpace(naam) || l.Naam.Contains(naam, StringComparison.OrdinalIgnoreCase)) &&
                 (string.IsNullOrWhiteSpace(vak) ||
-                    (l.Vak != null && l.Vak.Naam.Contains(vak, StringComparison.OrdinalIgnoreCase))) &&
-                (!request.VakId.HasValue || l.VakId == request.VakId.Value) &&
+                    l.Vakken.Any(v => v.Naam.Contains(vak, StringComparison.OrdinalIgnoreCase))) &&
+                (!request.VakId.HasValue || l.Vakken.Any(v => v.Id == request.VakId.Value)) &&
                 (string.IsNullOrWhiteSpace(klas) || l.Klas.Contains(klas, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(l => l.Naam);
 

@@ -40,6 +40,7 @@ public class AfspraakRepository : GenericRepository<Afspraak>, IAfspraakReposito
             .Include(a => a.Kind)
                 .ThenInclude(k => k.Ouder)
             .Include(a => a.Leerkracht)
-                .ThenInclude(l => l.Vak);
+                .ThenInclude(l => l.Vakken)
+            .Include(a => a.Vak);
     }
 }

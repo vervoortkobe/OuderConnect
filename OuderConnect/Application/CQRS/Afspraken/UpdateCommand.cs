@@ -34,6 +34,16 @@ public class UpdateCommandValidator : AbstractValidator<UpdateCommand>
             .WithMessage("LeerkrachtNaam mag maximaal 100 tekens bevatten.")
             .When(x => x.Afspraak?.LeerkrachtNaam != null);
 
+        RuleFor(x => x.Afspraak.VakId)
+            .GreaterThan(0)
+            .WithMessage("VakId moet een geldige vak-id zijn.")
+            .When(x => x.Afspraak?.VakId.HasValue == true);
+
+        RuleFor(x => x.Afspraak.VakNaam)
+            .MaximumLength(100)
+            .WithMessage("VakNaam mag maximaal 100 tekens bevatten.")
+            .When(x => x.Afspraak?.VakNaam != null);
+
         RuleFor(x => x.Afspraak.Onderwerp)
             .MaximumLength(100)
             .WithMessage("Onderwerp mag maximaal 100 tekens bevatten.")
@@ -85,8 +95,29 @@ public class UpdateCommandHandler(IUnitOfWork uow, IMapper mapper) : IRequestHan
             afspraak.Leerkracht = leerkracht;
         }
 
+        if ((update.VakId.HasValue && update.VakId.Value > 0) ||
+            !string.IsNullOrWhiteSpace(update.VakNaam))
+        {
+            var vak = await AfspraakHelpers.ResolveVakAsync(
+                uow, update.VakId, update.VakNaam);
+            afspraak.VakId = vak.Id;
+            afspraak.Vak = vak;
+        }
+
+        var leerkrachtVoorValidatie = afspraak.Leerkracht
+            ?? await uow.LeerkrachtRepository.GetById(afspraak.LeerkrachtId)
+            ?? throw new RelationNotFoundException($"Leerkracht with id {afspraak.LeerkrachtId} was not found.");
+
+        var vakVoorValidatie = afspraak.Vak
+            ?? await uow.VakRepository.GetById(afspraak.VakId)
+            ?? throw new RelationNotFoundException($"Vak with id {afspraak.VakId} was not found.");
+
+        AfspraakHelpers.EnsureLeerkrachtGeeftVak(leerkrachtVoorValidatie, vakVoorValidatie);
+
         if (update.DatumTijd.HasValue)
             afspraak.DatumTijd = AfspraakHelpers.NormalizeDatumTijd(update.DatumTijd.Value);
+
+        AfspraakHelpers.ValidateDatumTijd(afspraak.DatumTijd);
 
         if (update.KindId.HasValue && update.KindId.Value != afspraak.KindId)
         {

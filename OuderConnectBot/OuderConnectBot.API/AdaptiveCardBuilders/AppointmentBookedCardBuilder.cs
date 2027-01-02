@@ -74,7 +74,7 @@ namespace CardsBot.API.AdaptiveCardBuilders
             {
                 var datumTekst = appointment.DatumTijd == default
                     ? "Onbekend"
-                    : Capitalize(appointment.DatumTijd.ToString("dddd dd MMMM yyyy 'om' HH:mm", new CultureInfo("nl-BE")));
+                    : appointment.DatumTijd.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
 
                 var facts = new List<object>
                 {
@@ -159,9 +159,6 @@ namespace CardsBot.API.AdaptiveCardBuilders
             return JsonSerializer.Serialize(adaptiveCard);
         }
 
-        private static string Capitalize(string value)
-        {
-            return string.IsNullOrEmpty(value) ? value : char.ToUpper(value[0]) + value[1..];
-        }
+
     }
 }

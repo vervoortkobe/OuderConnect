@@ -1,6 +1,6 @@
 # OuderConnect - AI.NET Challenge 2
 
-OuderConnect is een transactionele Teams-chatbot waarmee **ouders** hun ouderprofiel, hun kinderen en afspraken kunnen beheren, en waarmee **leerkrachten** hun gegevens, afspraken en vrije tijdsloten voor het oudercontact kunnen opvragen en beheren. Ouders kunnen ook alle vakken en de leerkrachten per vak opzoeken. De bot begrijpt natuurlijke taal (Nederlands), roept de juiste tools aan op de backend-API en antwoordt met gewone tekst of met een Adaptive Card.
+OuderConnect is een transactionele Teams-chatbot waarmee **ouders** hun ouderprofiel, hun kinderen en afspraken kunnen beheren, en waarmee **leerkrachten** hun gegevens, vakken, afspraken en de bezetting van hun tijdsloten voor het oudercontact kunnen opvragen en beheren. Leerkrachten kunnen meerdere vakken geven. Ouders kunnen alle vakken en de leerkrachten per vak opzoeken, een leerkracht voor een vak kiezen en een anoniem bezettingsoverzicht van de tijdsloten van een leerkracht bekijken (alleen bezet of vrij, zonder namen). De bot begrijpt natuurlijke taal (Nederlands), roept de juiste tools aan op de backend-API en antwoordt met gewone tekst of met een Adaptive Card.
 
 Gemaakt door **Kobe Vervoort** voor het vak AI.NET (Thomas More Hogeschool, Geel).
 
@@ -9,34 +9,50 @@ Gemaakt door **Kobe Vervoort** voor het vak AI.NET (Thomas More Hogeschool, Geel
 Het project bestaat uit twee oplossingen in deze repository en een derde oplossing die door de leerkracht gehost wordt:
 
 1. **API-solution (`OuderConnect/`)** - .NET 10 WebAPI volgens dezelfde gelaagde structuur als ChronoSyncAPI, met vier projecten:
-   - `Domain`: domeinentiteiten (`Ouder`, `Kind`, `Vak`, `Leerkracht`, `Afspraak`) en hun relaties.
+   - `Domain`: domeinentiteiten (`Ouder`, `Kind`, `Vak`, `Leerkracht`, `Afspraak`) en de koppeltabel `LeerkrachtVak` voor de veel-op-veel-relatie tussen leerkrachten en vakken.
    - `Application`: CQRS-queries en -commands met MediatR, DTO's, FluentValidation-validatoren, AutoMapper-profiel, repository- en Unit of Work-interfaces en uitzonderingen.
-   - `Infrastructure`: EF Core `OuderConnectContext`, entiteitsconfiguraties, repositories (met generieke basisrepository), Unit of Work, seed-data voor vakken en leerkrachten en SQLite-registratie.
+   - `Infrastructure`: EF Core `OuderConnectContext`, entiteitsconfiguraties, repositories (met generieke basisrepository), Unit of Work, seed-data voor ouders, kinderen, vakken, leerkrachten en afspraken en SQLite-registratie.
    - `WebAPI`: `Program` (minimal hosting), controllers die via `IMediator` communiceren, middleware, Swagger en configuratie.
 2. **Bot-solution (`OuderConnectBot/`)** - .NET 10 chatbot-API in twee lagen:
    - `OuderConnectBot.API`: `POST /api/chat`, `ChatController`, 5 Adaptive Card builders en getypeerde response-DTO's.
    - `OuderConnectBot.Core`: `DependencyInjection`, de AI-agent (Microsoft Agents AI + OpenAI), `AgentChatService`, tools en modellen.
 3. **AzureBot-solution** - de EchoBot van de leerkracht die op Azure gehost wordt. Deze oplossing zit **niet** in deze repository. De AzureBot stuurt berichten door naar `POST /api/chat` van de Bot API (lokaal bereikbaar via Ngrok).
 
-### Database (5 tabellen, 1-op-veel)
+### Database (6 tabellen, 1-op-veel en veel-op-veel)
 
 ```
-Vak (1) ──< Leerkracht (1) ──< Afspraak >── (1) Kind >── (1) Ouder
+Ouder (1) ──< Kind (1) ──< Afspraak >── (1) Leerkracht
+                                      │
+                                      └── (1) Vak
+
+Leerkracht >──< Vak   (via koppeltabel LeerkrachtVak)
 ```
 
-| Entiteit    | Velden |
-|-------------|--------|
-| `Ouder`     | `Id`, `Naam`, `Email` (uniek), `TelefoonNummer`, `Voorkeur` (`Fysiek` of `Online`) |
-| `Kind`      | `Id`, `Naam`, `Klas`, `OuderId` |
-| `Vak`       | `Id`, `Naam` (uniek) |
-| `Leerkracht`| `Id`, `Naam`, `Email` (uniek), `VakId`, `Klas`, `IsKlastitularis`, `Lokaal`, `FotoUrl`, `TeamsUrl` |
-| `Afspraak`  | `Id`, `KindId`, `LeerkrachtId`, `Onderwerp`, `DatumTijd`, `Modus` (`Fysiek` of `Online`), `Locatie` |
+| Entiteit        | Velden |
+|-----------------|--------|
+| `Ouder`         | `Id`, `Naam`, `Email` (uniek), `TelefoonNummer`, `Voorkeur` (`Fysiek` of `Online`) |
+| `Kind`          | `Id`, `Naam`, `Klas`, `OuderId` |
+| `Vak`           | `Id`, `Naam` (uniek) |
+| `Leerkracht`    | `Id`, `Naam`, `Email` (uniek), `Klas`, `IsKlastitularis`, `Lokaal`, `FotoUrl`, `TeamsUrl` |
+| `LeerkrachtVak` | `LeerkrachtId`, `VakId` (samengestelde sleutel) |
+| `Afspraak`      | `Id`, `KindId`, `LeerkrachtId`, `VakId`, `Onderwerp`, `DatumTijd`, `Modus` (`Fysiek` of `Online`), `Locatie` |
 
-Een **`Afspraak`** is een gesprek tussen een ouder (via zijn/haar kind) en een leerkracht. Daarom koppelt `Afspraak` zowel aan `Kind` (dat naar de ouder verwijst) als aan `Leerkracht`. Die leerkracht geeft op zijn beurt les in één `Vak`.
+Een **`Afspraak`** is een gesprek tussen een ouder (via zijn/haar kind) en een leerkracht over een bepaald vak. Daarom koppelt `Afspraak` aan `Kind` (dat naar de ouder verwijst), aan `Leerkracht` en aan `Vak`. Een leerkracht kan **meerdere vakken** geven (veel-op-veel via `LeerkrachtVak`), en een vak kan door meerdere leerkrachten gegeven worden. Daarom moet een ouder bij het boeken voor een vak altijd ook aangeven **bij welke leerkracht** de afspraak is. De API controleert dat die leerkracht het gekozen vak effectief geeft.
 
-De SQLite-database (`ouderconnect.db`) wordt bij de eerste start automatisch aangemaakt met `EnsureCreated()`. De acht vakken en acht leerkrachten worden via EF Core seed-data (`HasData`) aangemaakt.
+De SQLite-database (`ouderconnect.db`) wordt bij de eerste start automatisch aangemaakt met `EnsureCreated()`. De seed-data (`HasData`) bevat:
 
-> **Let op:** als je al een oudere `ouderconnect.db` had van voor de uitbreiding met `Vak`, `Leerkracht` en `Kinderen`, verwijder die eerst (of gebruik `docker compose down -v` voor het Docker-volume). De database wordt dan opnieuw aangemaakt met het juiste schema.
+- **8 vakken**: Wiskunde, Nederlands, Engels, Frans, Biologie, Geschiedenis, Aardrijkskunde en Informatica;
+- **8 leerkrachten**, elk met **2 vakken**;
+- **3 ouders**, elk met **2 kinderen** (6 kinderen in totaal);
+- **16 afspraken**: **2 afspraken per leerkracht** (dus 1 tot 3 per leerkracht), verspreid over twee avonden en telkens op geldige tijdsloten.
+
+**Tijdsloten voor afspraken:** blokken van 20 minuten tussen 17:40 en 21:20, met een pauze van 19:20 tot 19:40:
+
+`17:40-18:00`, `18:00-18:20`, `18:20-18:40`, `18:40-19:00`, `19:00-19:20`, **pauze `19:20-19:40`**, `19:40-20:00`, `20:00-20:20`, `20:20-20:40`, `20:40-21:00`, `21:00-21:20`.
+
+De API weigert afspraken die niet op de starttijd van een geldig tijdslot vallen. Voor het bezettingsoverzicht van een leerkracht op een datum geeft de API alle 11 tijdsloten terug (inclusief de pauze) zonder namen van ouders of kinderen. Elk tijdslot bevat `bezet`, `pauze`, `beschikbaar` en `status` (`Vrij`, `Bezet` of `Pauze`); alleen een vrij tijdslot heeft `beschikbaar: true` en de pauze is nooit beschikbaar. De bot stelt deze tijdsloten voor en de ouder kiest een vrij tijdslot in plaats van zelf een uur op te geven.
+
+> **Let op:** als je al een oudere `ouderconnect.db` had van voor de uitbreiding met `Vak`, `Leerkracht`, meerdere vakken per leerkracht of de seed-data, verwijder die eerst (of gebruik `docker compose down -v` voor het Docker-volume). De database wordt dan opnieuw aangemaakt met het juiste schema.
 
 ## Waarom een `LeerkrachtDTO` en een `VakDTO`?
 
@@ -44,10 +60,11 @@ De chatbot is er voor twee doelgroepen: ouders en leerkrachten. Daarom is `Leerk
 
 Ook `Vak` is een volwaardige entiteit met een `VakDTO` en endpoints:
 
-- een leerkracht geeft les in een vak (`Leerkracht.VakId` → `Vak`);
-- een afspraak is met een leerkracht van een bepaald vak (`AfspraakDTO` bevat `vakId` en `vakNaam`);
-- een ouder kan alle vakken bekijken en de leerkrachten per vak opvragen (`/api/vakken` en `/api/leerkrachten?vakId=...`);
-- de bot kan zo de juiste leerkracht voor een vak voorstellen en boeken.
+- een leerkracht geeft les in één of meerdere vakken (`Leerkracht.Vakken` via `LeerkrachtVak`); `LeerkrachtDTO` bevat een lijst `vakken` met id en naam;
+- een afspraak is met een leerkracht over een bepaald vak (`AfspraakDTO` bevat `vakId` en `vakNaam`, en de API controleert dat de leerkracht dat vak geeft);
+- een ouder kan alle vakken bekijken en de leerkrachten per vak opvragen (`/api/vakken` en `/api/leerkrachten?vakId=...`), daarna zelf een leerkracht kiezen;
+- een ouder kan de bezette, vrije en pauzetijdsloten van een leerkracht op een datum opvragen via `/api/afspraken/leerkracht/{leerkrachtId}/timeslots?datum=yyyy-MM-dd` (anoniem overzicht zonder namen, inclusief de pauze 19:20-19:40 met status `Pauze`);
+- de bot kan zo de juiste leerkrachten voor een vak tonen, de ouder laten kiezen en de afspraak met vak én leerkracht boeken.
 
 Resultaten (punten) van een kind per vak zijn geen onderdeel van de opdracht en zitten niet in het datamodel. Het vak zelf is wel aanwezig als entiteit, zodat leerkracht en afspraak ernaar verwijzen.
 
@@ -82,11 +99,12 @@ Basis-URL lokaal: `http://localhost:5000`
 | `GET`    | `/api/afspraken/kind/{kindId}` | Afspraken van één kind |
 | `GET`    | `/api/afspraken/ouder/{ouderId}` | Afspraken van alle kinderen van één ouder |
 | `GET`    | `/api/afspraken/leerkracht/{leerkrachtId}` | Afspraken van één leerkracht |
-| `POST`   | `/api/afspraken` | Afspraak boeken (**409 Conflict** bij dubbele boeking) |
+| `GET`    | `/api/afspraken/leerkracht/{leerkrachtId}/timeslots?datum=yyyy-MM-dd` | Anoniem bezettingsoverzicht van alle tijdsloten van één leerkracht op één datum, inclusief de pauze met status `Pauze` (`Vrij`, `Bezet` of `Pauze`, zonder namen) |
+| `POST`   | `/api/afspraken` | Afspraak boeken voor een vak bij een leerkracht die dat vak geeft (**409 Conflict** bij dubbele boeking) |
 | `PUT`    | `/api/afspraken/{id}` | Afspraak aanpassen (ook dubbele-boekingcontrole) |
 | `DELETE` | `/api/afspraken/{id}` | Afspraak annuleren |
 
-Een afspraak kan zowel met `leerkrachtId` als met de exacte `leerkrachtNaam` worden aangemaakt of aangepast; de API controleert dat de leerkracht bestaat.
+Een afspraak kan zowel met `leerkrachtId` als met de exacte `leerkrachtNaam` worden aangemaakt of aangepast, en zowel met `vakId` als met de exacte `vakNaam`. De API controleert dat de leerkracht én het vak bestaan, dat de leerkracht het vak geeft en dat de datum/tijd op een geldige starttijd van een tijdslot valt (17:40, 18:00, 18:20, 18:40, 19:00, 19:40, 20:00, 20:20, 20:40 of 21:00; geen afspraak tijdens de pauze 19:20-19:40).
 
 **Dubbele boeking voorkomen:** de API weigert (HTTP 409) een nieuwe of aangepaste afspraak wanneer dezelfde ouder op hetzelfde tijdstip al een afspraak heeft (binnen 1 minuut) **of** wanneer dezelfde leerkracht op dat tijdstip al een afspraak heeft. De foutmelding wordt als ProblemDetails teruggegeven en door de bot omgezet in een waarschuwende Adaptive Card.
 
@@ -117,7 +135,8 @@ AIAgent agent = chatClient.AsAIAgent(
 - **Model:** `gpt-4o-mini` (instelbaar via `OpenAI:Model`).
 - **API-sleutel:** uitsluitend de environment variable `OPENAI_API_KEY` (de enige waarde die niet uit `appsettings.json` komt).
 - **Sessies:** `AgentChatService` bewaart per `sessionId` een `AgentSession`, zodat de bot gesprekscontext onthoudt.
-- **Instructies:** de systeemprompt beschrijft de werkwijze voor zowel ouders als leerkrachten en de exacte JSON-antwoordformaten die de bot gebruikt voor de Adaptive Cards.
+- **Instructies:** de systeemprompt beschrijft de werkwijze voor zowel ouders als leerkrachten, het overnemen van herinneringsmeldingen bij afspraken en de exacte JSON-antwoordformaten die de bot gebruikt voor de Adaptive Cards.
+- **Datum- en tijdnotatie:** in gewone tekst toont de bot datums altijd als `dd/MM/yyyy` en tijden altijd in 24-uursnotatie `HH:mm` (bijvoorbeeld `09/03/2027 19:40`). De bot rekent met de Belgische lokale tijd (`Europe/Brussels`: UTC+1 in de winter, UTC+2 in de zomer) voor "vandaag", de systeemdatum en herinneringen. Alleen interne API-queryparameters en JSON-velden gebruiken ISO-formaten zoals `yyyy-MM-dd`.
 
 ### Tools (29, verspreid over 5 toolklassen)
 
@@ -125,8 +144,8 @@ De tools staan in aparte bestanden onder `OuderConnectBot.Core/Tools/` en erven 
 
 - `OuderTool.cs` - **Ouders:** `GetAllOudersAsync`, `GetOuderByIdAsync`, `GetOuderByEmailAsync`, `CreateOuderAsync`, `UpdateOuderAsync`, `DeleteOuderAsync`
 - `KindTool.cs` - **Kinderen:** `GetAllKinderenAsync`, `GetKinderenByOuderAsync`, `GetKindByIdAsync`, `CreateKindAsync`, `UpdateKindAsync`, `DeleteKindAsync`
-- `AfspraakTool.cs` - **Afspraken:** `GetAllAppointmentsAsync`, `GetAppointmentByIdAsync`, `GetAppointmentsByKindAsync`, `GetAppointmentsByOuderAsync`, `GetAppointmentsByLeerkrachtAsync`, `CreateAppointmentAsync` (vereist `kindId` + 5 andere velden), `UpdateAppointmentAsync`, `CancelAppointmentAsync`
-- `LeerkrachtTool.cs` - **Leerkrachten en planning:** `SearchLeerkrachtenAsync` (zoekt via de API op naam, vak en klas), `GetLeerkrachtenByVakAsync` (alle leerkrachten van één vak), `GetLeerkrachtByIdAsync`, `GetLeerkrachtByEmailAsync`, `GetLeerkrachtByNaamAsync`, `GetAvailableSlotsAsync` (berekent vrije/bezette blokken van 20 min tussen 16:00 en 20:00 voor een leerkracht op een datum)
+- `AfspraakTool.cs` - **Afspraken:** `GetAllAppointmentsAsync`, `GetAppointmentByIdAsync`, `GetAppointmentsByKindAsync`, `GetAppointmentsByOuderAsync`, `GetAppointmentsByLeerkrachtAsync`, `CreateAppointmentAsync` (vereist `kindId`, `vakNaam`, `leerkrachtNaam`, `onderwerp`, `datumTijd`, `modus` en `locatie`), `UpdateAppointmentAsync`, `CancelAppointmentAsync`
+- `LeerkrachtTool.cs` - **Leerkrachten en planning:** `SearchLeerkrachtenAsync` (zoekt via de API op naam, vak en klas en geeft alle vakken van elke leerkracht terug), `GetLeerkrachtenByVakAsync` (alle leerkrachten die één vak geven), `GetLeerkrachtByIdAsync`, `GetLeerkrachtByEmailAsync`, `GetLeerkrachtByNaamAsync`, `GetAvailableSlotsAsync` (vraagt het anonieme bezettingsoverzicht van 17:40 tot 21:20 in blokken van 20 minuten, inclusief de pauze 19:20-19:40 met status `Pauze`, op via de API en geeft per slot de status `Vrij`, `Bezet` of `Pauze` en een klaar overzicht zonder namen)
 - `VakTool.cs` - **Vakken:** `GetAllVakkenAsync`, `GetVakByIdAsync`, `GetVakByNaamAsync`
 
 `ToolExtensions.CreateToolsFrom(instance)` zet via reflectie alle publieke methodes van een toolklasse om naar `AITool`s. In `DependencyInjection.cs` wordt dit rechtstreeks in de `tools`-collectie van `AsAIAgent` gebruikt.
@@ -152,14 +171,14 @@ De chatbot heeft drie **hoofdonderwerpen**: **Ouders**, **Leerkrachten** en **Af
 
 | Tool | Wat kan de chatbot hiermee? |
 |------|-----------------------------|
-| `SearchLeerkrachtenAsync` | Leerkrachten zoeken op (deel van) naam, vak en/of klas. Met lege filters krijgt de bot alle leerkrachten met hun vak. |
-| `GetLeerkrachtenByVakAsync` | Alle leerkrachten van één vak opvragen via het vak-id. |
+| `SearchLeerkrachtenAsync` | Leerkrachten zoeken op (deel van) naam, vak en/of klas. Met lege filters krijgt de bot alle leerkrachten met al hun vakken. |
+| `GetLeerkrachtenByVakAsync` | Alle leerkrachten opvragen die een bepaald vak geven via het vak-id. De ouder kiest daarna zelf bij welke van hen de afspraak komt. |
 | `GetLeerkrachtByIdAsync` | Eén leerkracht opzoeken op id. |
 | `GetLeerkrachtByNaamAsync` | Een leerkracht identificeren op exacte volledige naam, bijvoorbeeld wanneer een leerkracht zich voorstelt. |
 | `GetLeerkrachtByEmailAsync` | Een leerkracht identificeren op e-mailadres. |
-| `GetAvailableSlotsAsync` | Vrije en bezette tijdsloten opvragen voor een leerkracht op een datum (16:00–20:00 in blokken van 20 minuten). |
+| `GetAvailableSlotsAsync` | Het anonieme bezettingsoverzicht opvragen voor een leerkracht op een datum: alle tijdsloten van 17:40 tot 21:20 in blokken van 20 minuten, inclusief de pauze 19:20-19:40 als `Pauze`, met per slot de status `Vrij`, `Bezet` of `Pauze` en zonder namen van ouders of kinderen. De bot stelt de tijdsloten voor zodat de ouder een vrij tijdslot kiest. |
 
-De bot toont naam, e-mail, vak, klas, of de leerkracht klastitularis is, lokaal, foto-URL en Teams-link. Voor een fysiek gesprek stelt de bot het lokaal voor; voor een online gesprek de Teams-link.
+De bot toont naam, e-mail, alle vakken die de leerkracht geeft, klas, of de leerkracht klastitularis is, lokaal, foto-URL en Teams-link. Voor een fysiek gesprek stelt de bot het lokaal voor; voor een online gesprek de Teams-link.
 
 #### Afspraken (hoofdonderwerp)
 
@@ -170,11 +189,17 @@ De bot toont naam, e-mail, vak, klas, of de leerkracht klastitularis is, lokaal,
 | `GetAppointmentsByKindAsync` | Alle afspraken van één kind opvragen. |
 | `GetAppointmentsByOuderAsync` | Alle afspraken van alle kinderen van één ouder opvragen. |
 | `GetAppointmentsByLeerkrachtAsync` | De agenda van één leerkracht opvragen (met kind, klas, ouder, vak, onderwerp, modus en locatie). |
-| `CreateAppointmentAsync` | Een afspraak boeken voor een kind bij een leerkracht, met onderwerp, datum/tijd, modus en locatie. Bij succes geeft de bot de `appointment`-kaart terug. |
+| `CreateAppointmentAsync` | Een afspraak boeken voor een kind voor een vak bij een leerkracht die dat vak geeft, met onderwerp, geldige datum/tijd (het door de ouder gekozen vrije tijdslot), modus en locatie. De ouder moet het vak én de leerkracht aangeven en kiest daarna een vrij tijdslot uit het voorgestelde overzicht; de ouder hoeft zelf geen uur op te geven. Bij succes geeft de bot de `appointment`-kaart terug. |
 | `UpdateAppointmentAsync` | Een bestaande afspraak gedeeltelijk aanpassen, bijvoorbeeld verplaatsen of een andere leerkracht/kind kiezen. |
 | `CancelAppointmentAsync` | Een afspraak annuleren na expliciete bevestiging. Geeft de `cancelled`-kaart terug; het tijdslot komt opnieuw vrij. |
 
 De API voorkomt dubbele boekingen voor zowel dezelfde ouder als dezelfde leerkracht op hetzelfde tijdstip. Bij een `409 Conflict` toont de bot de `conflict`-kaart en vraagt ze om een ander tijdslot te kiezen.
+
+**Herinneringsmeldingen:** wanneer de bot afspraken ophaalt via `GetAllAppointmentsAsync`, `GetAppointmentByIdAsync`, `GetAppointmentsByKindAsync`, `GetAppointmentsByOuderAsync` of `GetAppointmentsByLeerkrachtAsync`, berekent `AfspraakTool` voor elke toekomstige afspraak een veld `herinnering`, bijvoorbeeld:
+
+> Herinnering: nog 2 dagen en 3 uur tot de afspraak op 10/02/2027 18:00 bij Mevrouw Janssens (Wiskunde), locatie: A201.
+
+De systeemprompt verplicht de bot om deze melding over te nemen in elk overzicht van afspraken (ouder, kind, leerkracht en alle afspraken). Dit gebeurt volledig in de Bot API tijdens het chatantwoord; er is geen timer, achtergronddienst of AzureBot nodig. Voor afspraken in het verleden is `herinnering` `null` en wordt geen herinnering getoond.
 
 #### Kinderen (ondersteunend onderwerp)
 
@@ -197,7 +222,7 @@ Kinderen worden niet als zelfstandig gespreksonderwerp gebruikt, maar beheerd bi
 | `GetVakByIdAsync` | Eén vak opzoeken op id. |
 | `GetVakByNaamAsync` | Eén vak opzoeken op exacte naam, bijvoorbeeld `Wiskunde`. |
 
-Vakken worden niet als zelfstandig gespreksonderwerp gebruikt, maar ondersteunen de leerkracht- en afspraakflow: de bot gebruikt het vak-id of de vaknaam om via `GetLeerkrachtenByVakAsync` of `SearchLeerkrachtenAsync` de juiste leerkracht te vinden om te spreken tijdens een oudercontact.
+Vakken worden niet als zelfstandig gespreksonderwerp gebruikt, maar ondersteunen de leerkracht- en afspraakflow: de bot gebruikt het vak-id of de vaknaam om via `GetLeerkrachtenByVakAsync` of `SearchLeerkrachtenAsync` alle leerkrachten te tonen die dat vak geven. Omdat leerkrachten meerdere vakken kunnen geven en een vak door meerdere leerkrachten gegeven kan worden, kiest de ouder daarna expliciet bij welke leerkracht de afspraak komt. De afspraak wordt met zowel `vakNaam` als `leerkrachtNaam` geboekt.
 
 ### Adaptive Cards (5)
 

@@ -11,10 +11,6 @@ public class Leerkracht
 
     public string Email { get; set; } = string.Empty;
 
-    public int VakId { get; set; }
-
-    public Vak Vak { get; set; } = null!;
-
     public string Klas { get; set; } = string.Empty;
 
     public bool IsKlastitularis { get; set; }
@@ -24,6 +20,8 @@ public class Leerkracht
     public string FotoUrl { get; set; } = string.Empty;
 
     public string TeamsUrl { get; set; } = string.Empty;
+
+    public ICollection<Vak> Vakken { get; set; } = new List<Vak>();
 
     public ICollection<Afspraak> Afspraken { get; set; } = new List<Afspraak>();
 }

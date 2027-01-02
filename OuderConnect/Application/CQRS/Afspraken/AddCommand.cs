@@ -29,6 +29,15 @@ public class AddCommandValidator : AbstractValidator<AddCommand>
             .WithMessage("LeerkrachtNaam mag maximaal 100 tekens bevatten.")
             .When(x => x.Afspraak?.LeerkrachtNaam != null);
 
+        RuleFor(x => x.Afspraak)
+            .Must(afspraak => afspraak.VakId > 0 || !string.IsNullOrWhiteSpace(afspraak.VakNaam))
+            .WithMessage("Kies een vak via vakId of vakNaam.");
+
+        RuleFor(x => x.Afspraak.VakNaam)
+            .MaximumLength(100)
+            .WithMessage("VakNaam mag maximaal 100 tekens bevatten.")
+            .When(x => x.Afspraak?.VakNaam != null);
+
         RuleFor(x => x.Afspraak.Onderwerp)
             .Must(onderwerp => !string.IsNullOrWhiteSpace(onderwerp))
             .WithMessage("Onderwerp mag niet leeg zijn.")
@@ -64,10 +73,16 @@ public class AddCommandHandler(IUnitOfWork uow, IMapper mapper) : IRequestHandle
         var leerkracht = await AfspraakHelpers.ResolveLeerkrachtAsync(
             uow, request.Afspraak.LeerkrachtId, request.Afspraak.LeerkrachtNaam);
 
+        var vak = await AfspraakHelpers.ResolveVakAsync(
+            uow, request.Afspraak.VakId, request.Afspraak.VakNaam);
+
+        AfspraakHelpers.EnsureLeerkrachtGeeftVak(leerkracht, vak);
+
         var kind = await uow.KindRepository.GetById(request.Afspraak.KindId)
             ?? throw new RelationNotFoundException($"Kind with id {request.Afspraak.KindId} was not found.");
 
         var datumTijd = AfspraakHelpers.NormalizeDatumTijd(request.Afspraak.DatumTijd);
+        AfspraakHelpers.ValidateDatumTijd(datumTijd);
 
         await AfspraakHelpers.EnsureNoDoubleBookingAsync(
             uow, kind.OuderId, leerkracht.Id, datumTijd, null, cancellationToken);
@@ -78,6 +93,8 @@ public class AddCommandHandler(IUnitOfWork uow, IMapper mapper) : IRequestHandle
             Kind = kind,
             LeerkrachtId = leerkracht.Id,
             Leerkracht = leerkracht,
+            VakId = vak.Id,
+            Vak = vak,
             Onderwerp = request.Afspraak.Onderwerp.Trim(),
             DatumTijd = datumTijd,
             Modus = request.Afspraak.Modus,
