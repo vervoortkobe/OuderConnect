@@ -32,6 +32,12 @@ namespace CardsBot.API
 
             app.UseCors();
 
+            // Eenvoudige health/probe-endpoints zodat GET/HEAD op de root en /api/ geen 404 meer geven.
+            var probeMethods = new[] { "GET", "HEAD" };
+            app.MapMethods("/", probeMethods, () => Results.Ok(new { status = "ok", service = "OuderConnectBot.API" }));
+            app.MapMethods("/api", probeMethods, () => Results.Ok(new { status = "ok", service = "OuderConnectBot.API" }));
+            app.MapMethods("/health", probeMethods, () => Results.Ok(new { status = "ok", service = "OuderConnectBot.API" }));
+
             app.MapControllers();
 
             app.Run();
