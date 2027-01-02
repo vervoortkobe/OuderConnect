@@ -12,7 +12,5 @@ public class OuderDTO
 
     public string TelefoonNummer { get; set; } = string.Empty;
 
-    public string Voorkeur { get; set; } = string.Empty; // "Fysiek" or "Online"
-
     public List<KindDTO>? Kinderen { get; set; }
 }

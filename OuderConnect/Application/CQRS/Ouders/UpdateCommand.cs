@@ -42,10 +42,6 @@ public class UpdateCommandValidator : AbstractValidator<UpdateCommand>
             .WithMessage("Telefoonnummer mag niet leeg zijn.")
             .MaximumLength(20)
             .WithMessage("Telefoonnummer mag maximaal 20 tekens bevatten.");
-
-        RuleFor(x => x.Ouder.Voorkeur)
-            .Must(voorkeur => voorkeur is "Fysiek" or "Online")
-            .WithMessage("Voorkeur moet 'Fysiek' of 'Online' zijn.");
     }
 }
 
@@ -68,7 +64,6 @@ public class UpdateCommandHandler(IUnitOfWork uow, IMapper mapper) : IRequestHan
         ouder.Naam = naam;
         ouder.Email = email;
         ouder.TelefoonNummer = request.Ouder.TelefoonNummer.Trim();
-        ouder.Voorkeur = request.Ouder.Voorkeur;
 
         await uow.OuderRepository.Update(ouder);
         await uow.SaveChangesAsync(cancellationToken);

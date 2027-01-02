@@ -15,8 +15,7 @@ Content-Type: application/json
 {
   "naam": "Kobe Vervoort",
   "email": "kobe@example.com",
-  "telefoonNummer": "0470123456",
-  "voorkeur": "Fysiek"
+  "telefoonNummer": "0470123456"
 }
 
 ### Ouder opzoeken op e-mail
@@ -63,6 +62,14 @@ Content-Type: application/json
 
 ### Kinderen van ouder
 GET {{WebAPI_HostAddress}}/api/kinderen/ouder/1
+Accept: application/json
+
+### Alle resultaten
+GET {{WebAPI_HostAddress}}/api/resultaten
+Accept: application/json
+
+### Resultaten van één kind (alle vakken)
+GET {{WebAPI_HostAddress}}/api/resultaten/kind/1
 Accept: application/json
 
 ### Anoniem bezettingsoverzicht van alle tijdsloten van een leerkracht op een datum (inclusief pauze 19:20-19:40 met status Pauze)

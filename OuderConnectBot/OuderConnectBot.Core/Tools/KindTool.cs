@@ -21,13 +21,28 @@ namespace CardsBot.Core.Tools
             return result ?? new List<KindModel>();
         }
 
-        [Description("Gets one child by its id from the API.")]
+        [Description("Gets one child by its id from the API, including the results (points per subject) of the child.")]
         public async Task<KindModel?> GetKindByIdAsync(
             [Description("The id of the child")] int id)
         {
             var response = await HttpClient.GetAsync($"kinderen/{id}");
             if (!response.IsSuccessStatusCode) return null;
             return await response.Content.ReadFromJsonAsync<KindModel>();
+        }
+
+        [Description("Gets all results (points per subject) of one child from the API. Each child has a result for every subject.")]
+        public async Task<List<ResultaatModel>> GetKindResultsAsync(
+            [Description("The id of the child")] int kindId)
+        {
+            try
+            {
+                var result = await HttpClient.GetFromJsonAsync<List<ResultaatModel>>($"resultaten/kind/{kindId}");
+                return result ?? new List<ResultaatModel>();
+            }
+            catch (HttpRequestException)
+            {
+                return new List<ResultaatModel>();
+            }
         }
 
         [Description("Creates a child and links it to a parent via the API. Requires naam, klas and ouderId.")]

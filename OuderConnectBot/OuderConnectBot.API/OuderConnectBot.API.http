@@ -15,7 +15,7 @@ Content-Type: application/json
 
 {
   "sessionId": "demo-sessie-1",
-  "message": "Maak een ouderprofiel aan: naam Kobe Vervoort, e-mail kobe@example.com, telefoonnummer 0470123456, voorkeur Fysiek."
+  "message": "Maak een ouderprofiel aan: naam Kobe Vervoort, e-mail kobe@example.com, telefoonnummer 0470123456."
 }
 
 ### Leerkrachtflow via chat

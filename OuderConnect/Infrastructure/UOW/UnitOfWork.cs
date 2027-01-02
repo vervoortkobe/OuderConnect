@@ -9,7 +9,8 @@ public class UnitOfWork(
     IKindRepository kindRepository,
     ILeerkrachtRepository leerkrachtRepository,
     IVakRepository vakRepository,
-    IAfspraakRepository afspraakRepository
+    IAfspraakRepository afspraakRepository,
+    IResultaatRepository resultaatRepository
 ) : IUnitOfWork
 {
     public IOuderRepository OuderRepository => ouderRepository;
@@ -17,6 +18,7 @@ public class UnitOfWork(
     public ILeerkrachtRepository LeerkrachtRepository => leerkrachtRepository;
     public IVakRepository VakRepository => vakRepository;
     public IAfspraakRepository AfspraakRepository => afspraakRepository;
+    public IResultaatRepository ResultaatRepository => resultaatRepository;
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

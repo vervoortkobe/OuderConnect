@@ -15,5 +15,8 @@ namespace CardsBot.Core.Models
 
         [JsonPropertyName("ouderId")]
         public int OuderId { get; set; }
+
+        [JsonPropertyName("resultaten")]
+        public List<ResultaatModel> Resultaten { get; set; } = new();
     }
 }

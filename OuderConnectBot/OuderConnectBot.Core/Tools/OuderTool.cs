@@ -31,38 +31,34 @@ namespace CardsBot.Core.Tools
             return await response.Content.ReadFromJsonAsync<OuderModel>();
         }
 
-        [Description("Creates a new parent profile via the API. Requires naam, email, telefoonNummer and voorkeur (Fysiek or Online).")]
+        [Description("Creates a new parent profile via the API. Requires naam, email and telefoonNummer. The appointment type (Fysiek or Online) is chosen per appointment, not on the parent profile.")]
         public async Task<ToolResult<OuderModel>> CreateOuderAsync(
             [Description("Full name of the parent")] string naam,
             [Description("E-mail address of the parent")] string email,
-            [Description("Phone number of the parent")] string telefoonNummer,
-            [Description("Preferred appointment type: Fysiek or Online")] string voorkeur)
+            [Description("Phone number of the parent")] string telefoonNummer)
         {
             var response = await HttpClient.PostAsJsonAsync("ouders", new
             {
                 naam = naam,
                 email = email,
-                telefoonNummer = telefoonNummer,
-                voorkeur = voorkeur
+                telefoonNummer = telefoonNummer
             });
 
             return await ToResultAsync<OuderModel>(response);
         }
 
-        [Description("Updates an existing parent profile via the API.")]
+        [Description("Updates an existing parent profile via the API. The appointment type (Fysiek or Online) is chosen per appointment, not on the parent profile.")]
         public async Task<ToolResult<OuderModel>> UpdateOuderAsync(
             [Description("The id of the parent")] int id,
             [Description("Full name of the parent")] string naam,
             [Description("E-mail address of the parent")] string email,
-            [Description("Phone number of the parent")] string telefoonNummer,
-            [Description("Preferred appointment type: Fysiek or Online")] string voorkeur)
+            [Description("Phone number of the parent")] string telefoonNummer)
         {
             var response = await HttpClient.PutAsJsonAsync($"ouders/{id}", new
             {
                 naam = naam,
                 email = email,
-                telefoonNummer = telefoonNummer,
-                voorkeur = voorkeur
+                telefoonNummer = telefoonNummer
             });
 
             return await ToResultAsync<OuderModel>(response);

@@ -2,12 +2,14 @@ using Application.CQRS.Afspraken;
 using Application.CQRS.Kinderen;
 using Application.CQRS.Leerkrachten;
 using Application.CQRS.Ouders;
+using Application.CQRS.Resultaten;
 using Application.CQRS.Vakken;
 using AutoMapper;
 using Domain.Model.Afspraken;
 using Domain.Model.Kinderen;
 using Domain.Model.Leerkrachten;
 using Domain.Model.Ouders;
+using Domain.Model.Resultaten;
 using Domain.Model.Vakken;
 
 namespace Application;
@@ -17,7 +19,14 @@ public class Mappings : Profile
     public Mappings()
     {
         CreateMap<Ouder, OuderDTO>();
-        CreateMap<Kind, KindDTO>();
+        CreateMap<Kind, KindDTO>()
+            .ForMember(dest => dest.Resultaten,
+                opt => opt.MapFrom(src => src.Resultaten.OrderBy(r => r.Vak != null ? r.Vak.Naam : string.Empty)));
+        CreateMap<Resultaat, ResultaatDTO>()
+            .ForMember(dest => dest.KindNaam,
+                opt => opt.MapFrom(src => src.Kind != null ? src.Kind.Naam : string.Empty))
+            .ForMember(dest => dest.VakNaam,
+                opt => opt.MapFrom(src => src.Vak != null ? src.Vak.Naam : string.Empty));
         CreateMap<Vak, VakDTO>();
         CreateMap<Leerkracht, LeerkrachtDTO>()
             .ForMember(dest => dest.Vakken,

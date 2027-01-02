@@ -14,22 +14,26 @@ public class OuderRepository : GenericRepository<Ouder>, IOuderRepository
 
     public override async Task<IEnumerable<Ouder>> GetAll()
     {
-        return await Context.Ouders
-            .Include(o => o.Kinderen)
-            .ToListAsync();
+        return await WithIncludes().ToListAsync();
     }
 
     public override async Task<Ouder?> GetById(int id)
     {
-        return await Context.Ouders
-            .Include(o => o.Kinderen)
+        return await WithIncludes()
             .FirstOrDefaultAsync(o => o.Id == id);
     }
 
     public async Task<Ouder?> GetByEmail(string email)
     {
-        return await Context.Ouders
-            .Include(o => o.Kinderen)
+        return await WithIncludes()
             .FirstOrDefaultAsync(o => o.Email.ToLower() == email.ToLower());
+    }
+
+    private IQueryable<Ouder> WithIncludes()
+    {
+        return Context.Ouders
+            .Include(o => o.Kinderen)
+                .ThenInclude(k => k.Resultaten)
+                    .ThenInclude(r => r.Vak);
     }
 }

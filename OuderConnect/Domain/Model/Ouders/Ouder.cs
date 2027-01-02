@@ -12,7 +12,5 @@ public class Ouder
 
     public string TelefoonNummer { get; set; } = string.Empty;
 
-    public string Voorkeur { get; set; } = string.Empty; // "Fysiek" or "Online"
-
     public ICollection<Kind> Kinderen { get; set; } = new List<Kind>();
 }

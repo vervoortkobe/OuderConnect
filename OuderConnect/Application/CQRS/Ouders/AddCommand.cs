@@ -38,10 +38,6 @@ public class AddCommandValidator : AbstractValidator<AddCommand>
             .WithMessage("Telefoonnummer mag niet leeg zijn.")
             .MaximumLength(20)
             .WithMessage("Telefoonnummer mag maximaal 20 tekens bevatten.");
-
-        RuleFor(x => x.Ouder.Voorkeur)
-            .Must(voorkeur => voorkeur is "Fysiek" or "Online")
-            .WithMessage("Voorkeur moet 'Fysiek' of 'Online' zijn.");
     }
 }
 
@@ -62,8 +58,7 @@ public class AddCommandHandler(IUnitOfWork uow, IMapper mapper) : IRequestHandle
         {
             Naam = naam,
             Email = email,
-            TelefoonNummer = request.Ouder.TelefoonNummer.Trim(),
-            Voorkeur = request.Ouder.Voorkeur
+            TelefoonNummer = request.Ouder.TelefoonNummer.Trim()
         };
 
         await uow.OuderRepository.Create(ouder);

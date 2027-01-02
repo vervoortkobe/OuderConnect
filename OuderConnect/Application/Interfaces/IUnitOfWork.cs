@@ -7,6 +7,7 @@ public interface IUnitOfWork
     ILeerkrachtRepository LeerkrachtRepository { get; }
     IVakRepository VakRepository { get; }
     IAfspraakRepository AfspraakRepository { get; }
+    IResultaatRepository ResultaatRepository { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

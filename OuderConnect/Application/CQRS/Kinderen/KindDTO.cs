@@ -1,3 +1,5 @@
+using Application.CQRS.Resultaten;
+
 namespace Application.CQRS.Kinderen;
 
 public class KindDTO
@@ -9,4 +11,6 @@ public class KindDTO
     public string Klas { get; set; } = string.Empty;
 
     public int OuderId { get; set; }
+
+    public List<ResultaatDTO> Resultaten { get; set; } = new();
 }

@@ -93,8 +93,7 @@ namespace CardsBot.API.AdaptiveCardBuilders
                             {
                                 new { title = "Naam:", value = parent.Naam },
                                 new { title = "E-mail:", value = parent.Email },
-                                new { title = "Telefoonnummer:", value = parent.TelefoonNummer },
-                                new { title = "Voorkeur:", value = parent.Voorkeur }
+                                new { title = "Telefoonnummer:", value = parent.TelefoonNummer }
                             }
                         }
                     }

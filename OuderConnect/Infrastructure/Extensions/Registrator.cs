@@ -31,6 +31,7 @@ public static class Registrator
         services.AddScoped<ILeerkrachtRepository, LeerkrachtRepository>();
         services.AddScoped<IVakRepository, VakRepository>();
         services.AddScoped<IAfspraakRepository, AfspraakRepository>();
+        services.AddScoped<IResultaatRepository, ResultaatRepository>();
         return services;
     }
 }

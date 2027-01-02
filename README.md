@@ -11,7 +11,7 @@ Het project bestaat uit twee oplossingen in deze repository en een derde oplossi
 1. **API-solution (`OuderConnect/`)** - .NET 10 WebAPI volgens dezelfde gelaagde structuur als ChronoSyncAPI, met vier projecten:
    - `Domain`: domeinentiteiten (`Ouder`, `Kind`, `Vak`, `Leerkracht`, `Afspraak`) en de koppeltabel `LeerkrachtVak` voor de veel-op-veel-relatie tussen leerkrachten en vakken.
    - `Application`: CQRS-queries en -commands met MediatR, DTO's, FluentValidation-validatoren, AutoMapper-profiel, repository- en Unit of Work-interfaces en uitzonderingen.
-   - `Infrastructure`: EF Core `OuderConnectContext`, entiteitsconfiguraties, repositories (met generieke basisrepository), Unit of Work, seed-data voor ouders, kinderen, vakken, leerkrachten en afspraken en SQLite-registratie.
+   - `Infrastructure`: EF Core `OuderConnectContext`, entiteitsconfiguraties, repositories (met generieke basisrepository), Unit of Work, seed-data voor ouders, kinderen, vakken, leerkrachten en afspraken in `Infrastructure/Seeding` en SQLite-registratie.
    - `WebAPI`: `Program` (minimal hosting), controllers die via `IMediator` communiceren, middleware, Swagger en configuratie.
 2. **Bot-solution (`OuderConnectBot/`)** - .NET 10 chatbot-API in twee lagen:
    - `OuderConnectBot.API`: `POST /api/chat`, `ChatController`, 5 Adaptive Card builders en getypeerde response-DTO's.
@@ -30,21 +30,25 @@ Leerkracht >──< Vak   (via koppeltabel LeerkrachtVak)
 
 | Entiteit        | Velden |
 |-----------------|--------|
-| `Ouder`         | `Id`, `Naam`, `Email` (uniek), `TelefoonNummer`, `Voorkeur` (`Fysiek` of `Online`) |
+| `Ouder`         | `Id`, `Naam`, `Email` (uniek), `TelefoonNummer` |
 | `Kind`          | `Id`, `Naam`, `Klas`, `OuderId` |
+| `Resultaat`     | `Id`, `KindId`, `VakId`, `Punt` (0 tot 20), uniek per kind en vak |
 | `Vak`           | `Id`, `Naam` (uniek) |
 | `Leerkracht`    | `Id`, `Naam`, `Email` (uniek), `Klas`, `IsKlastitularis`, `Lokaal`, `FotoUrl`, `TeamsUrl` |
 | `LeerkrachtVak` | `LeerkrachtId`, `VakId` (samengestelde sleutel) |
 | `Afspraak`      | `Id`, `KindId`, `LeerkrachtId`, `VakId`, `Onderwerp`, `DatumTijd`, `Modus` (`Fysiek` of `Online`), `Locatie` |
 
-Een **`Afspraak`** is een gesprek tussen een ouder (via zijn/haar kind) en een leerkracht over een bepaald vak. Daarom koppelt `Afspraak` aan `Kind` (dat naar de ouder verwijst), aan `Leerkracht` en aan `Vak`. Een leerkracht kan **meerdere vakken** geven (veel-op-veel via `LeerkrachtVak`), en een vak kan door meerdere leerkrachten gegeven worden. Daarom moet een ouder bij het boeken voor een vak altijd ook aangeven **bij welke leerkracht** de afspraak is. De API controleert dat die leerkracht het gekozen vak effectief geeft.
+Een **`Afspraak`** is een gesprek tussen een ouder (via zijn/haar kind) en een leerkracht over een bepaald vak. Daarom koppelt `Afspraak` aan `Kind` (dat naar de ouder verwijst), aan `Leerkracht` en aan `Vak`. De **modus** (`Fysiek` of `Online`) hangt aan de afspraak, niet aan het ouderprofiel: een ouder kiest dus bij elke afspraak opnieuw of hij het gesprek liever fysiek of online heeft. Een leerkracht kan **meerdere vakken** geven (veel-op-veel via `LeerkrachtVak`), en een vak kan door meerdere leerkrachten gegeven worden. Daarom moet een ouder bij het boeken voor een vak altijd ook aangeven **bij welke leerkracht** de afspraak is. De API controleert dat die leerkracht het gekozen vak effectief geeft.
 
 De SQLite-database (`ouderconnect.db`) wordt bij de eerste start automatisch aangemaakt met `EnsureCreated()`. De seed-data (`HasData`) bevat:
 
 - **8 vakken**: Wiskunde, Nederlands, Engels, Frans, Biologie, Geschiedenis, Aardrijkskunde en Informatica;
 - **8 leerkrachten**, elk met **2 vakken**;
-- **3 ouders**, elk met **2 kinderen** (6 kinderen in totaal);
-- **16 afspraken**: **2 afspraken per leerkracht** (dus 1 tot 3 per leerkracht), verspreid over twee avonden en telkens op geldige tijdsloten.
+- **5 ouders** met samen **22 kinderen** (4, 4, 4, 5 en 5 kinderen per ouder);
+- **176 resultaten**: elk van de 22 kinderen heeft een resultaat voor elk van de 8 vakken;
+- **16 afspraken**: **2 afspraken per leerkracht** (dus 1 tot 3 per leerkracht), verspreid over twee avonden en telkens op geldige tijdsloten. Elke afspraak heeft zijn eigen modus (`Fysiek` of `Online`).
+
+De seeding is per entiteit opgesplitst onder `Infrastructure/Seeding/`: `OuderSeeding`, `KindSeeding`, `VakSeeding`, `LeerkrachtSeeding`, `LeerkrachtVakSeeding`, `ResultaatSeeding` en `AfspraakSeeding`, aangeroepen via `SeedingExtensions.ApplySeeding`.
 
 **Tijdsloten voor afspraken:** blokken van 20 minuten tussen 17:40 en 21:20, met een pauze van 19:20 tot 19:40:
 
@@ -66,7 +70,7 @@ Ook `Vak` is een volwaardige entiteit met een `VakDTO` en endpoints:
 - een ouder kan de bezette, vrije en pauzetijdsloten van een leerkracht op een datum opvragen via `/api/afspraken/leerkracht/{leerkrachtId}/timeslots?datum=yyyy-MM-dd` (anoniem overzicht zonder namen, inclusief de pauze 19:20-19:40 met status `Pauze`);
 - de bot kan zo de juiste leerkrachten voor een vak tonen, de ouder laten kiezen en de afspraak met vak én leerkracht boeken.
 
-Resultaten (punten) van een kind per vak zijn geen onderdeel van de opdracht en zitten niet in het datamodel. Het vak zelf is wel aanwezig als entiteit, zodat leerkracht en afspraak ernaar verwijzen.
+Elk kind heeft een **`Resultaat`** per vak met een punt op 20. `KindDTO` bevat een lijst `resultaten` (met vaknaam en punt), en de resultaten zijn ook apart op te vragen via `/api/resultaten` en `/api/resultaten/kind/{kindId}`. De bot kan de resultaten van een kind per vak tonen.
 
 ## API-endpoints
 
@@ -103,6 +107,8 @@ Basis-URL lokaal: `http://localhost:5000`
 | `POST`   | `/api/afspraken` | Afspraak boeken voor een vak bij een leerkracht die dat vak geeft (**409 Conflict** bij dubbele boeking) |
 | `PUT`    | `/api/afspraken/{id}` | Afspraak aanpassen (ook dubbele-boekingcontrole) |
 | `DELETE` | `/api/afspraken/{id}` | Afspraak annuleren |
+| `GET`    | `/api/resultaten` | Alle resultaten |
+| `GET`    | `/api/resultaten/kind/{kindId}` | Resultaten van één kind, één per vak |
 
 Een afspraak kan zowel met `leerkrachtId` als met de exacte `leerkrachtNaam` worden aangemaakt of aangepast, en zowel met `vakId` als met de exacte `vakNaam`. De API controleert dat de leerkracht én het vak bestaan, dat de leerkracht het vak geeft en dat de datum/tijd op een geldige starttijd van een tijdslot valt (17:40, 18:00, 18:20, 18:40, 19:00, 19:40, 20:00, 20:20, 20:40 of 21:00; geen afspraak tijdens de pauze 19:20-19:40).
 
@@ -138,12 +144,12 @@ AIAgent agent = chatClient.AsAIAgent(
 - **Instructies:** de systeemprompt beschrijft de werkwijze voor zowel ouders als leerkrachten, het overnemen van herinneringsmeldingen bij afspraken en de exacte JSON-antwoordformaten die de bot gebruikt voor de Adaptive Cards.
 - **Datum- en tijdnotatie:** in gewone tekst toont de bot datums altijd als `dd/MM/yyyy` en tijden altijd in 24-uursnotatie `HH:mm` (bijvoorbeeld `09/03/2027 19:40`). De bot rekent met de Belgische lokale tijd (`Europe/Brussels`: UTC+1 in de winter, UTC+2 in de zomer) voor "vandaag", de systeemdatum en herinneringen. Alleen interne API-queryparameters en JSON-velden gebruiken ISO-formaten zoals `yyyy-MM-dd`.
 
-### Tools (29, verspreid over 5 toolklassen)
+### Tools (30, verspreid over 5 toolklassen)
 
 De tools staan in aparte bestanden onder `OuderConnectBot.Core/Tools/` en erven van `OuderConnectToolBase` (die de `HttpClient` met `OuderConnectApi:Url` uit `appsettings.json` en gedeelde helpers bevat):
 
 - `OuderTool.cs` - **Ouders:** `GetAllOudersAsync`, `GetOuderByIdAsync`, `GetOuderByEmailAsync`, `CreateOuderAsync`, `UpdateOuderAsync`, `DeleteOuderAsync`
-- `KindTool.cs` - **Kinderen:** `GetAllKinderenAsync`, `GetKinderenByOuderAsync`, `GetKindByIdAsync`, `CreateKindAsync`, `UpdateKindAsync`, `DeleteKindAsync`
+- `KindTool.cs` - **Kinderen en resultaten:** `GetAllKinderenAsync`, `GetKinderenByOuderAsync`, `GetKindByIdAsync`, `GetKindResultsAsync` (resultaten per vak van één kind), `CreateKindAsync`, `UpdateKindAsync`, `DeleteKindAsync`
 - `AfspraakTool.cs` - **Afspraken:** `GetAllAppointmentsAsync`, `GetAppointmentByIdAsync`, `GetAppointmentsByKindAsync`, `GetAppointmentsByOuderAsync`, `GetAppointmentsByLeerkrachtAsync`, `CreateAppointmentAsync` (vereist `kindId`, `vakNaam`, `leerkrachtNaam`, `onderwerp`, `datumTijd`, `modus` en `locatie`), `UpdateAppointmentAsync`, `CancelAppointmentAsync`
 - `LeerkrachtTool.cs` - **Leerkrachten en planning:** `SearchLeerkrachtenAsync` (zoekt via de API op naam, vak en klas en geeft alle vakken van elke leerkracht terug), `GetLeerkrachtenByVakAsync` (alle leerkrachten die één vak geven), `GetLeerkrachtByIdAsync`, `GetLeerkrachtByEmailAsync`, `GetLeerkrachtByNaamAsync`, `GetAvailableSlotsAsync` (vraagt het anonieme bezettingsoverzicht van 17:40 tot 21:20 in blokken van 20 minuten, inclusief de pauze 19:20-19:40 met status `Pauze`, op via de API en geeft per slot de status `Vrij`, `Bezet` of `Pauze` en een klaar overzicht zonder namen)
 - `VakTool.cs` - **Vakken:** `GetAllVakkenAsync`, `GetVakByIdAsync`, `GetVakByNaamAsync`
@@ -163,7 +169,7 @@ De chatbot heeft drie **hoofdonderwerpen**: **Ouders**, **Leerkrachten** en **Af
 | `GetAllOudersAsync` | Alle ouderprofielen opvragen. |
 | `GetOuderByIdAsync` | Eén ouderprofiel opzoeken op id. |
 | `GetOuderByEmailAsync` | Een bestaand ouderprofiel opzoeken op e-mailadres. Dit is het startpunt voor een terugkerende ouder. |
-| `CreateOuderAsync` | Een nieuw ouderprofiel aanmaken met naam, e-mail, telefoonnummer en voorkeur (`Fysiek` of `Online`). Geeft de `parent`-kaart terug. |
+| `CreateOuderAsync` | Een nieuw ouderprofiel aanmaken met naam, e-mail en telefoonnummer. De modus (`Fysiek` of `Online`) wordt per afspraak gekozen. Geeft de `parent`-kaart terug. |
 | `UpdateOuderAsync` | Een bestaand ouderprofiel aanpassen. De bot haalt eerst het huidige profiel op. |
 | `DeleteOuderAsync` | Een ouderprofiel verwijderen na expliciete bevestiging. De bot waarschuwt dat de kinderen en afspraken van de ouder ook verwijderd worden. |
 
@@ -207,7 +213,8 @@ De systeemprompt verplicht de bot om deze melding over te nemen in elk overzicht
 |------|-----------------------------|
 | `GetAllKinderenAsync` | Alle kinderen opvragen. |
 | `GetKinderenByOuderAsync` | De kinderen van één ouder opvragen. |
-| `GetKindByIdAsync` | Eén kind opzoeken op id. |
+| `GetKindByIdAsync` | Eén kind opzoeken op id, inclusief de resultaten per vak. |
+| `GetKindResultsAsync` | De resultaten (punten per vak) van één kind opvragen. De bot toont ze per vak, bijvoorbeeld `Wiskunde: 14,5/20`. |
 | `CreateKindAsync` | Een kind toevoegen aan een ouder met naam, klas en ouder-id. Geeft de `kind`-kaart terug. |
 | `UpdateKindAsync` | Naam, klas of ouder van een bestaand kind aanpassen. |
 | `DeleteKindAsync` | Een kind verwijderen na expliciete bevestiging. De bot waarschuwt dat de afspraken van het kind ook verwijderd worden. |
