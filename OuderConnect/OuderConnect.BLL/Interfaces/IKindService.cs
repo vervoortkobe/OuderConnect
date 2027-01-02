@@ -8,6 +8,8 @@ namespace OuderConnect.BLL.Interfaces
 
         Task<KindDTO?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
+        Task<List<KindDTO>> GetByOuderIdAsync(int ouderId, CancellationToken cancellationToken = default);
+
         Task<KindDTO> CreateAsync(CreateKindRequest request, CancellationToken cancellationToken = default);
 
         Task<KindDTO> UpdateAsync(int id, CreateKindRequest request, CancellationToken cancellationToken = default);

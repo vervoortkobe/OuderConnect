@@ -24,7 +24,7 @@ namespace OuderConnect.BLL.DTO
         public string Locatie { get; set; } = string.Empty; // klaslokaal of Teams URL
 
         [Required]
-        [StringLength(10)]
+        [Range(1, int.MaxValue, ErrorMessage = "KindId moet een geldige kind-id zijn.")]
         public int KindId { get; set; }
     }
 }

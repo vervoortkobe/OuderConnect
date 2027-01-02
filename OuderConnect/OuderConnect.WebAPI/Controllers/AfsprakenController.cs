@@ -27,7 +27,8 @@ namespace OuderConnect.WebAPI.Controllers
         [HttpGet("{id:int}")]
         public async Task<ActionResult<AfspraakDTO>> GetById(int id, CancellationToken cancellationToken)
         {
-            return Ok(await _afspraakService.GetByIdAsync(id, cancellationToken));
+            var afspraak = await _afspraakService.GetByIdAsync(id, cancellationToken);
+            return afspraak == null ? NotFound() : Ok(afspraak);
         }
 
         /// <summary>Returns appointments for a child.</summary>
@@ -35,6 +36,13 @@ namespace OuderConnect.WebAPI.Controllers
         public async Task<ActionResult<List<AfspraakDTO>>> GetByKindId(int kindId, CancellationToken cancellationToken)
         {
             return Ok(await _afspraakService.GetByKindIdAsync(kindId, cancellationToken));
+        }
+
+        /// <summary>Returns appointments for all children of one parent.</summary>
+        [HttpGet("ouder/{ouderId:int}")]
+        public async Task<ActionResult<List<AfspraakDTO>>> GetByOuderId(int ouderId, CancellationToken cancellationToken)
+        {
+            return Ok(await _afspraakService.GetByOuderIdAsync(ouderId, cancellationToken));
         }
 
         /// <summary>Creates a new appointment.</summary>

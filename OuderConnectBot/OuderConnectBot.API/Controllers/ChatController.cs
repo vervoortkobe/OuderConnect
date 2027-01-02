@@ -27,38 +27,42 @@ namespace CardsBot.API.Controllers
             string botReply = await _agentChatService.GetChatResponseAsync(request.SessionId, request.Message);
             string reply;
 
-            if (HasKey(botReply, "parentCreated"))
+            if (HasKey(botReply, "parent"))
             {
-                reply = ParentCreatedCardBuilder.Build(botReply);
+                var response = JsonSerializer.Deserialize<ParentCreatedResponse>(botReply) ?? new ParentCreatedResponse();
+                reply = ParentCreatedCardBuilder.Build(response);
             }
-            else if (HasKey(botReply, "kindCreated"))
+            else if (HasKey(botReply, "kind"))
             {
-                reply = KindCreatedCardBuilder.Build(botReply);
+                var response = JsonSerializer.Deserialize<KindCreatedResponse>(botReply) ?? new KindCreatedResponse();
+                reply = KindCreatedCardBuilder.Build(response);
             }
-            else if (HasKey(botReply, "appointmentBooked"))
+            else if (HasKey(botReply, "cancelled"))
             {
-                reply = AppointmentBookedCardBuilder.Build(botReply);
+                var response = JsonSerializer.Deserialize<AppointmentCancelledResponse>(botReply) ?? new AppointmentCancelledResponse();
+                reply = AppointmentCancelledCardBuilder.Build(response);
             }
-            else if (HasKey(botReply, "appointmentCancelled"))
+            else if (HasKey(botReply, "conflict"))
             {
-                reply = AppointmentCancelledCardBuilder.Build(botReply);
+                var response = JsonSerializer.Deserialize<DoubleBookingResponse>(botReply) ?? new DoubleBookingResponse();
+                reply = DoubleBookingCardBuilder.Build(response);
             }
-            else if (HasKey(botReply, "doubleBooking"))
+            else if (HasKey(botReply, "appointment"))
             {
-                reply = DoubleBookingCardBuilder.Build(botReply);
+                var response = JsonSerializer.Deserialize<AppointmentBookedResponse>(botReply) ?? new AppointmentBookedResponse();
+                reply = AppointmentBookedCardBuilder.Build(response);
             }
             else
             {
                 reply = botReply;
             }
 
-            var response = new ChatResponseDto
+            var responseDto = new ChatResponseDto
             {
                 Reply = reply
             };
 
-            await Task.Delay(500);
-            return Ok(response);
+            return Ok(responseDto);
         }
 
         private bool HasKey(string result, string key)
@@ -66,7 +70,8 @@ namespace CardsBot.API.Controllers
             try
             {
                 using var doc = JsonDocument.Parse(result);
-                return doc.RootElement.TryGetProperty(key, out _);
+                return doc.RootElement.ValueKind == JsonValueKind.Object &&
+                       doc.RootElement.TryGetProperty(key, out _);
             }
             catch
             {

@@ -17,7 +17,5 @@ namespace OuderConnect.DAL
         public string Modus { get; set; } = string.Empty; // "Fysiek" or "Online"
 
         public string Locatie { get; set; } = string.Empty; // klaslokaal of Teams URL
-
-        public string? AfbeeldingPfad { get; set; }
     }
 }

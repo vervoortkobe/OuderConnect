@@ -1,6 +1,67 @@
-@OuderConnect.WebAPI_HostAddress = http://localhost:5128
+@OuderConnect.WebAPI_HostAddress = http://localhost:5000
 
-GET {{OuderConnect.WebAPI_HostAddress}}/weatherforecast/
+### Health check
+GET {{OuderConnect.WebAPI_HostAddress}}/health
 Accept: application/json
 
-###
+### Alle ouders
+GET {{OuderConnect.WebAPI_HostAddress}}/api/ouders
+Accept: application/json
+
+### Ouder aanmaken
+POST {{OuderConnect.WebAPI_HostAddress}}/api/ouders
+Content-Type: application/json
+
+{
+  "naam": "Kobe Vervoort",
+  "email": "kobe@example.com",
+  "telefoonNummer": "0470123456",
+  "voorkeur": "Fysiek"
+}
+
+### Ouder opzoeken op e-mail
+GET {{OuderConnect.WebAPI_HostAddress}}/api/ouders/by-email?email=kobe@example.com
+Accept: application/json
+
+### Kind aanmaken
+POST {{OuderConnect.WebAPI_HostAddress}}/api/kinds
+Content-Type: application/json
+
+{
+  "naam": "Lotte",
+  "klas": "3A",
+  "ouderId": 1
+}
+
+### Kinderen van ouder
+GET {{OuderConnect.WebAPI_HostAddress}}/api/kinds/ouder/1
+Accept: application/json
+
+### Afspraak aanmaken
+POST {{OuderConnect.WebAPI_HostAddress}}/api/afspraken
+Content-Type: application/json
+
+{
+  "leerkrachtNaam": "Mevrouw Janssens",
+  "onderwerp": "Wiskunde",
+  "datumTijd": "2027-02-10T18:00:00",
+  "modus": "Fysiek",
+  "locatie": "A201",
+  "kindId": 1
+}
+
+### Afspraken van ouder
+GET {{OuderConnect.WebAPI_HostAddress}}/api/afspraken/ouder/1
+Accept: application/json
+
+### Afspraak aanpassen
+PUT {{OuderConnect.WebAPI_HostAddress}}/api/afspraken/1
+Content-Type: application/json
+
+{
+  "datumTijd": "2027-02-10T18:20:00",
+  "onderwerp": "Wiskunde herhaling"
+}
+
+### Afspraak annuleren
+DELETE {{OuderConnect.WebAPI_HostAddress}}/api/afspraken/1

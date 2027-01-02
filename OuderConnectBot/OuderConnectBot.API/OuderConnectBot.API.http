@@ -1,6 +1,19 @@
-@OuderConnectBot.API_HostAddress = http://localhost:5228
+@OuderConnectBot.API_HostAddress = http://localhost:5001
 
-GET {{OuderConnectBot.API_HostAddress}}/weatherforecast/
-Accept: application/json
+### Chatbericht sturen
+POST {{OuderConnectBot.API_HostAddress}}/api/chat
+Content-Type: application/json
 
-###
+{
+  "sessionId": "demo-sessie-1",
+  "message": "Hallo, wie ben je?"
+}
+
+### Ouderprofiel aanmaken via chat
+POST {{OuderConnectBot.API_HostAddress}}/api/chat
+Content-Type: application/json
+
+{
+  "sessionId": "demo-sessie-1",
+  "message": "Maak een ouderprofiel aan: naam Kobe Vervoort, e-mail kobe@example.com, telefoonnummer 0470123456, voorkeur Fysiek."
+}

@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using OuderConnect.DAL.Contexts;
-using OuderConnect.DAL;
 
 namespace OuderConnect.DAL.Repositories
 {
@@ -20,11 +19,17 @@ namespace OuderConnect.DAL.Repositories
                 .FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
         }
 
+        public Task<Ouder?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
+        {
+            return _context.Ouders
+                .Include(o => o.Kinds)
+                .FirstOrDefaultAsync(o => o.Email.ToLower() == email.ToLower(), cancellationToken);
+        }
+
         public Task<List<Ouder>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             return _context.Ouders
                 .Include(o => o.Kinds)
-                .ThenInclude(k => k.Afspraken)
                 .ToListAsync(cancellationToken);
         }
 

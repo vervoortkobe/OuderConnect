@@ -2,8 +2,6 @@ using AutoMapper;
 using OuderConnect.BLL.DTO;
 using OuderConnect.BLL.Exceptions;
 using OuderConnect.BLL.Interfaces;
-using OuderConnect.DAL;
-using OuderConnect.DAL.Repositories;
 using OuderConnect.DAL.UOW;
 
 namespace OuderConnect.BLL.Services
@@ -31,16 +29,22 @@ namespace OuderConnect.BLL.Services
             return kind == null ? null : _mapper.Map<KindDTO>(kind);
         }
 
+        public async Task<List<KindDTO>> GetByOuderIdAsync(int ouderId, CancellationToken cancellationToken = default)
+        {
+            var kinds = await _unitOfWork.Kinds.GetByOuderIdAsync(ouderId, cancellationToken);
+            return _mapper.Map<List<KindDTO>>(kinds);
+        }
+
         public async Task<KindDTO> CreateAsync(CreateKindRequest request, CancellationToken cancellationToken = default)
         {
-            var ouder = await _unitOfWork.Ouders.GetByIdAsync(1, cancellationToken)
-                ?? throw new NotFoundException("Standaard ouder met id 1 niet gevonden.");
+            _ = await _unitOfWork.Ouders.GetByIdAsync(request.OuderId, cancellationToken)
+                ?? throw new NotFoundException($"Ouder with id {request.OuderId} was not found.");
 
             var kind = new DAL.Kind
             {
-                Naam = request.Naam,
-                Klas = request.Klas,
-                OuderId = ouder.Id
+                Naam = request.Naam.Trim(),
+                Klas = request.Klas.Trim(),
+                OuderId = request.OuderId
             };
 
             _unitOfWork.Kinds.Create(kind);
@@ -54,8 +58,12 @@ namespace OuderConnect.BLL.Services
             var kind = await _unitOfWork.Kinds.GetByIdAsync(id, cancellationToken)
                 ?? throw new NotFoundException($"Kind with id {id} was not found.");
 
-            kind.Naam = request.Naam;
-            kind.Klas = request.Klas;
+            _ = await _unitOfWork.Ouders.GetByIdAsync(request.OuderId, cancellationToken)
+                ?? throw new NotFoundException($"Ouder with id {request.OuderId} was not found.");
+
+            kind.Naam = request.Naam.Trim();
+            kind.Klas = request.Klas.Trim();
+            kind.OuderId = request.OuderId;
 
             _unitOfWork.Kinds.Update(kind);
             await _unitOfWork.CommitAsync(cancellationToken);
@@ -65,7 +73,7 @@ namespace OuderConnect.BLL.Services
 
         public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
         {
-            var kind = await _unitOfWork.Kinds.GetByIdAsync(id, cancellationToken)
+            _ = await _unitOfWork.Kinds.GetByIdAsync(id, cancellationToken)
                 ?? throw new NotFoundException($"Kind with id {id} was not found.");
 
             _unitOfWork.Kinds.Delete(id);

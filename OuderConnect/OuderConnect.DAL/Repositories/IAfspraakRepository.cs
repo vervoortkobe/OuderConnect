@@ -8,6 +8,8 @@ namespace OuderConnect.DAL.Repositories
 
         Task<List<Afspraak>> GetByKindIdAsync(int kindId, CancellationToken cancellationToken = default);
 
+        Task<List<Afspraak>> GetByOuderIdAsync(int ouderId, CancellationToken cancellationToken = default);
+
         void Create(Afspraak afspraak);
 
         void Update(Afspraak afspraak);

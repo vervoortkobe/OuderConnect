@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace AllergyScan.WebAPI.Controllers
+namespace OuderConnect.WebAPI.Controllers
 {
     [ApiController]
     [Route("health")]

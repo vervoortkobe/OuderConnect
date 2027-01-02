@@ -1,8 +1,8 @@
-using AllergyScan.BLL.Exceptions;
 using Microsoft.AspNetCore.Mvc;
+using OuderConnect.BLL.Exceptions;
 using System.Text.Json;
 
-namespace AllergyScan.WebAPI.Middleware
+namespace OuderConnect.WebAPI.Middleware
 {
     public class ExceptionHandlingMiddleware
     {

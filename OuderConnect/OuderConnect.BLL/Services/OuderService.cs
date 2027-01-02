@@ -2,8 +2,6 @@ using AutoMapper;
 using OuderConnect.BLL.DTO;
 using OuderConnect.BLL.Exceptions;
 using OuderConnect.BLL.Interfaces;
-using OuderConnect.DAL;
-using OuderConnect.DAL.Repositories;
 using OuderConnect.DAL.UOW;
 
 namespace OuderConnect.BLL.Services
@@ -31,19 +29,31 @@ namespace OuderConnect.BLL.Services
             return ouder == null ? null : _mapper.Map<OuderDTO>(ouder);
         }
 
+        public async Task<OuderDTO?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                throw new BadRequestException("E-mailadres mag niet leeg zijn.");
+            }
+
+            var ouder = await _unitOfWork.Ouders.GetByEmailAsync(email.Trim(), cancellationToken);
+            return ouder == null ? null : _mapper.Map<OuderDTO>(ouder);
+        }
+
         public async Task<OuderDTO> CreateAsync(CreateOuderRequest request, CancellationToken cancellationToken = default)
         {
             EnsureVoorkeurIsValid(request.Voorkeur);
 
             var name = NormalizeName(request.Naam);
+            var email = NormalizeEmail(request.Email);
 
-            await EnsureEmailIsUniqueAsync(name, null, cancellationToken);
+            await EnsureEmailIsUniqueAsync(email, null, cancellationToken);
 
             var ouder = new DAL.Ouder
             {
                 Naam = name,
-                Email = request.Email,
-                TelefoonNummer = request.TelefoonNummer,
+                Email = email,
+                TelefoonNummer = request.TelefoonNummer.Trim(),
                 Voorkeur = request.Voorkeur
             };
 
@@ -61,12 +71,13 @@ namespace OuderConnect.BLL.Services
                 ?? throw new NotFoundException($"Ouder with id {id} was not found.");
 
             var name = NormalizeName(request.Naam);
+            var email = NormalizeEmail(request.Email);
 
-            await EnsureEmailIsUniqueAsync(name, id, cancellationToken);
+            await EnsureEmailIsUniqueAsync(email, id, cancellationToken);
 
             ouder.Naam = name;
-            ouder.Email = request.Email;
-            ouder.TelefoonNummer = request.TelefoonNummer;
+            ouder.Email = email;
+            ouder.TelefoonNummer = request.TelefoonNummer.Trim();
             ouder.Voorkeur = request.Voorkeur;
 
             _unitOfWork.Ouders.Update(ouder);
@@ -77,7 +88,7 @@ namespace OuderConnect.BLL.Services
 
         public async Task DeleteAsync(int id, CancellationToken cancellationToken = default)
         {
-            var ouder = await _unitOfWork.Ouders.GetByIdAsync(id, cancellationToken)
+            _ = await _unitOfWork.Ouders.GetByIdAsync(id, cancellationToken)
                 ?? throw new NotFoundException($"Ouder with id {id} was not found.");
 
             _unitOfWork.Ouders.Delete(id);
@@ -94,7 +105,7 @@ namespace OuderConnect.BLL.Services
 
         private static string NormalizeName(string? name)
         {
-            var normalized = string.Join(' ', (name ?? string.Empty).Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+            var normalized = string.Join(' ', (name ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
             if (normalized.Length == 0)
             {
@@ -104,13 +115,25 @@ namespace OuderConnect.BLL.Services
             return normalized;
         }
 
-        private async Task EnsureEmailIsUniqueAsync(string name, int? excludedId, CancellationToken cancellationToken)
+        private static string NormalizeEmail(string? email)
+        {
+            var normalized = (email ?? string.Empty).Trim();
+
+            if (normalized.Length == 0 || !normalized.Contains('@'))
+            {
+                throw new BadRequestException("Ongeldig e-mailadres.");
+            }
+
+            return normalized;
+        }
+
+        private async Task EnsureEmailIsUniqueAsync(string email, int? excludedId, CancellationToken cancellationToken)
         {
             var ouders = await _unitOfWork.Ouders.GetAllAsync(cancellationToken);
 
-            if (ouders.Any(o => o.Id != excludedId && string.Equals(o.Email, name, StringComparison.OrdinalIgnoreCase)))
+            if (ouders.Any(o => o.Id != excludedId && string.Equals(o.Email, email, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new ConflictException($"Er bestaat al een ouder met e-mailadres '{name}'.");
+                throw new ConflictException($"Er bestaat al een ouder met e-mailadres '{email}'.");
             }
         }
     }

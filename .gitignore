@@ -93,6 +93,14 @@ node_modules/
 # Environment variables
 .env
 
+# Lokale SQLite-database
+*.db
+*.db-shm
+*.db-wal
+
+# Visual Studio
+.vs/
+
 # Swagger/OpenAPI generated files
 swagger.json
 

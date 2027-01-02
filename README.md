@@ -1,177 +1,208 @@
-# OuderConnect - AI.NET Challenge 2
+# OuderConnect – AI.NET Challenge 2
 
-## Project Description
-OuderConnect is een slimme en gebruiksvriendelijke assistent in Microsoft Teams die ouders helpt bij het regelen en beheren van afspraken voor het oudercontact in het secundair onderwijs. Omdat mijn moeder zelf leerkracht is, merk ik dat het plannen van oudercontacten in de praktijk vaak nogal omslachtig verloopt.
+OuderConnect is een transactionele Teams-chatbot waarmee ouders hun ouderprofiel, kinderen en afspraken voor het oudercontact kunnen beheren. De bot begrijpt natuurlijke taal (Nederlands), roept de juiste tools aan op de backend-API en antwoordt met gewone tekst of met een Adaptive Card.
 
-## Project Structuur
-Dit project bestaat uit drie oplossingen:
+Gemaakt door **Kobe Vervoort** voor het vak AI.NET (Thomas More Hogeschool, Geel).
 
-1. **API-solution (OuderConnect)**: De backend API gebouwd met .NET 10, driedelige laag-architectuur (WebAPI + BLL + DAL), Repository patroon, Entity Framework Core met SQLite en AutoMapper.
-2. **Bot-solution (OuderConnectBot)**: De chatbot API en core logica voor Microsoft Teams.
-3. **AzureBot-solution**: De EchoBot die door de lecturer wordt gehost op Azure.
+## Oplossingen en architectuur
 
-## Technische Stack
-- **.NET 10.0** (via `implicit usings` en top-level statements geconfigureerd)
-- **SQLite database** via `Microsoft.Data.Sqlite`
-- **Entity Framework Core** Code First met Drie-delige architectuur
-- **Repository Design Pattern** en **Unit of Work**
-- **AutoMapper 10.1.0** - handmatige configuratie via `MapperConfiguration` (geen `AddAutoMapper` extensiemethode voor .NET 10)
-- **Adaptive Cards** voor Teams interactie met behulp van een **vloeiende builder-pattern** (`AdaptiveCardBuilder` met method chaining)
-- **OpenAI** voor AI-agent functionaliteit (sleutel via environment variable `OPENAI_API_KEY`)
+Het project bestaat uit twee oplossingen in deze repository en een derde oplossing die door de leerkracht gehost wordt:
 
-## Mapstructuur
+1. **API-solution (`OuderConnect/`)** – .NET 10 WebAPI in drie lagen:
+   - `OuderConnect.WebAPI`: controllers, middleware, `Startup`, configuratie.
+   - `OuderConnect.BLL`: DTO's, interfaces, services, validatie, AutoMapper-profiel.
+   - `OuderConnect.DAL`: EF Core `DbContext`, entiteiten, configuraties, repositories en Unit of Work.
+2. **Bot-solution (`OuderConnectBot/`)** – .NET 10 chatbot-API in twee lagen:
+   - `OuderConnectBot.API`: `POST /api/chat`, `ChatController`, 5 Adaptive Card builders en getypeerde response-DTO's.
+   - `OuderConnectBot.Core`: `DependencyInjection`, de AI-agent (Microsoft Agents AI + OpenAI), `AgentChatService`, tools en modellen.
+3. **AzureBot-solution** – de EchoBot van de leerkracht die op Azure gehost wordt. Deze oplossing zit **niet** in deze repository. De AzureBot stuurt berichten door naar `POST /api/chat` van de Bot API (lokaal bereikbaar via Ngrok).
+
+### Database (3 tabellen, 1-op-veel)
+
 ```
-C:\Users\vervo\Downloads\OuderConnect\
-├── .gitignore
-├── README.md
-├── example.env             # Alleen OPENAI_API_KEY nodig
-├── docker-compose.yml      # 3-service orkestratie
-├── Dockerfiles             # 3 Dockerfiles (WebAPI, Bot.Core, Bot.API)
-│   ├── OuderConnect.WebAPI/Dockerfile
-│   ├── OuderConnectBot.Core/Dockerfile
-│   └── OuderConnectBot.API/Dockerfile
-├── OuderConnect/           # API-solution (3-delige architectuur)
-│   ├── OuderConnect.WebAPI/    # Top-level statements UITgeschakeld
-│   │   ├── Program.cs        # Classic style (geen top-level statements)
-│   │   ├── Startup.cs        # ConfigureServices met RegisterServices(_configuration)
-│   │   └── Controllers/      # OudersController, KindsController, AfsprakenController
-│   ├── OuderConnect.BLL/     # 7 aparte DTO bestanden, 3 services met AutoMapper
-│   │   ├── AutoMapper/       # MappingProfile.cs
-│   │   ├── DTO/              # OuderDTO, KindDTO, AfspraakDTO, Create/Update requests
-│   │   ├── Interfaces/       # IOuderService, IKindService, IAfspraakService
-│   │   └── Services/         # OuderService, KindService, AfspraakService
-│   └── OuderConnect.DAL/   # SQLite, 3 repositories, 3 configuraties, Unit of Work
-│
-├── OuderConnectBot/        # Bot-solution
-│   ├── OuderConnectBot.API/    # Chat Controller, 5 Adaptive Cards
-│   │   ├── AdaptiveCardBuilders/   # 5 card builders met vloeiende pattern
-│   │   │   ├── ParentCreatedCardBuilder.cs
-│   │   │   ├── KindCreatedCardBuilder.cs
-│   │   │   ├── AppointmentBookedCardBuilder.cs
-│   │   │   ├── AppointmentCancelledCardBuilder.cs
-│   │   │   └── DoubleBookingCardBuilder.cs
-│   │   └── CoreResponses/      # 5 response DTOs
-│   │   └── Controllers/      # ChatController
-│   └── OuderConnectBot.Core/ # Tools, Models, DI
-│       ├── Tools/              # OuderConnectTool (10 async functies)
-│       ├── Models/             # OuderModel, KindModel, AfspraakModel
-│       └── DependencyInjection.cs  # Service registratie
-│
-├── appsettings.json          # Alle configwaarden (db string, bot url, environment)
-│
-├── Dockerfiles             # 3 Dockerfiles
-│   ├── OuderConnect.WebAPI/Dockerfile
-│   ├── OuderConnectBot.Core/Dockerfile
-│   └── OuderConnectBot.API/Dockerfile
-│
-├── docker-compose.yml      # 3-service orkestratie (enkel OPENAI_API_KEY env var)
-│
-├── Projectvoorstel Challenge 2 - Kobe Vervoort.docx
-└── Projectvoorstel Challenge 2 - Kobe Vervoort.pdf
+Ouder (1) ──< Kind (1) ──< Afspraak
 ```
+
+| Entiteit  | Velden |
+|-----------|--------|
+| `Ouder`   | `Id`, `Naam`, `Email` (uniek), `TelefoonNummer`, `Voorkeur` (`Fysiek` of `Online`) |
+| `Kind`    | `Id`, `Naam`, `Klas`, `OuderId` |
+| `Afspraak`| `Id`, `KindId`, `LeerkrachtNaam`, `Onderwerp`, `DatumTijd`, `Modus` (`Fysiek` of `Online`), `Locatie` |
+
+De SQLite-database (`ouderconnect.db`) wordt bij de eerste start automatisch aangemaakt met `EnsureCreated()`.
+
+## API-endpoints
+
+Basis-URL lokaal: `http://localhost:5000`
+
+| Methode | Endpoint | Omschrijving |
+|---------|----------|--------------|
+| `GET`    | `/health` | Health check |
+| `GET`    | `/api/ouders` | Alle ouders |
+| `GET`    | `/api/ouders/{id}` | Eén ouder |
+| `GET`    | `/api/ouders/by-email?email=...` | Ouder opzoeken op e-mailadres |
+| `POST`   | `/api/ouders` | Ouder aanmaken |
+| `PUT`    | `/api/ouders/{id}` | Ouder aanpassen |
+| `DELETE` | `/api/ouders/{id}` | Ouder verwijderen |
+| `GET`    | `/api/kinds` | Alle kinderen |
+| `GET`    | `/api/kinds/{id}` | Eén kind |
+| `GET`    | `/api/kinds/ouder/{ouderId}` | Kinderen van één ouder |
+| `POST`   | `/api/kinds` | Kind aanmaken |
+| `PUT`    | `/api/kinds/{id}` | Kind aanpassen |
+| `DELETE` | `/api/kinds/{id}` | Kind verwijderen |
+| `GET`    | `/api/afspraken` | Alle afspraken |
+| `GET`    | `/api/afspraken/{id}` | Eén afspraak |
+| `GET`    | `/api/afspraken/kind/{kindId}` | Afspraken van één kind |
+| `GET`    | `/api/afspraken/ouder/{ouderId}` | Afspraken van alle kinderen van één ouder |
+| `POST`   | `/api/afspraken` | Afspraak boeken (**409 Conflict** bij dubbele boeking) |
+| `PUT`    | `/api/afspraken/{id}` | Afspraak aanpassen (ook dubbele-boekingcontrole) |
+| `DELETE` | `/api/afspraken/{id}` | Afspraak annuleren |
+
+**Dubbele boeking voorkomen:** de API weigert (HTTP 409) een nieuwe of aangepaste afspraak wanneer dezelfde ouder al een afspraak heeft op hetzelfde tijdstip (binnen 1 minuut). De foutmelding wordt als ProblemDetails teruggegeven en door de bot omgezet in een waarschuwende Adaptive Card.
+
+Foutafhandeling gebeurt centraal via middleware: `400` bij ongeldige invoer, `404` wanneer iets niet bestaat, `409` bij conflicten.
+
+## Bot: tools en Adaptive Cards
+
+### AI-agent
+
+`OuderConnectBot.Core/DependencyInjection.cs` registreert een `AIAgent` volgens de lesaanpak:
+
+```csharp
+var client = new OpenAIClient(apiKey);
+IChatClient chatClient = client.GetChatClient(model).AsIChatClient();
+
+AIAgent agent = chatClient.AsAIAgent(
+    instructions: instructions,
+    name: "OuderConnectAssistant",
+    tools: [ AIFunctionFactory.Create(tool.GetAllOudersAsync), ... ]);
+```
+
+- **Model:** `gpt-4o-mini` (instelbaar via `OpenAI:Model`).
+- **API-sleutel:** uitsluitend de environment variable `OPENAI_API_KEY` (de enige waarde die niet uit `appsettings.json` komt).
+- **Sessies:** `AgentChatService` bewaart per `sessionId` een `AgentSession`, zodat de bot gesprekscontext onthoudt.
+- **Instructies:** de systeemprompt beschrijft de werkwijze en de exacte JSON-antwoordformaten die de bot gebruikt voor de Adaptive Cards.
+
+### Tools (19, verspreid over 4 toolklassen)
+
+De tools staan in aparte bestanden onder `OuderConnectBot.Core/Tools/` en erven van `OuderConnectToolBase` (die de `HttpClient` met `OuderConnectApi:Url` uit `appsettings.json` en gedeelde helpers bevat):
+
+- `OuderTool.cs` – **Ouders:** `GetAllOudersAsync`, `GetOuderByIdAsync`, `GetOuderByEmailAsync`, `CreateOuderAsync`, `UpdateOuderAsync`
+- `KindTool.cs` – **Kinderen:** `GetAllKindsAsync`, `GetKindsByOuderAsync`, `GetKindByIdAsync`, `CreateKindAsync`, `UpdateKindAsync`
+- `AfspraakTool.cs` – **Afspraken:** `GetAllAppointmentsAsync`, `GetAppointmentByIdAsync`, `GetAppointmentsByKindAsync`, `GetAppointmentsByOuderAsync`, `CreateAppointmentAsync` (vereist `kindId` + 5 andere velden), `UpdateAppointmentAsync`, `CancelAppointmentAsync`
+- `LeerkrachtTool.cs` – **Planning:** `GetAvailableSlotsAsync` (berekent vrije/bezette blokken van 20 min tussen 16:00 en 20:00), `SearchLeerkrachtenAsync` (zoekt in een demo-leerkrachtencatalogus op naam, vak en klas; bevat klastitularis, lokaal, foto en Teams-link)
+
+`ToolExtensions.CreateToolsFrom(instance)` zet via reflectie alle publieke methodes van een toolklasse om naar `AITool`s. In `DependencyInjection.cs` wordt dit rechtstreeks in de `tools`-collectie van `AsAIAgent` gebruikt:
+
+```csharp
+tools: [
+    .. ToolExtensions.CreateToolsFrom(ouderTool),
+    .. ToolExtensions.CreateToolsFrom(kindTool),
+    .. ToolExtensions.CreateToolsFrom(afspraakTool),
+    .. ToolExtensions.CreateToolsFrom(leerkrachtTool)
+]
+```
+
+Schrijfacties geven een gestructureerd `ToolResult<T>` terug (`success`, `statusCode`, `data`, `error`), zodat de AI een 409-conflict kan herkennen en correct kan reageren.
+
+### Adaptive Cards (5)
+
+De `ChatController` volgt de lesaanpak: hij controleert met `HasKey` welke JSON-sleutel de bot terugstuurde, deserialiseert naar een getypeerde response-DTO en laat de bijhorende card builder de kaart maken. De kaarten bevatten telkens een gehoste afbeelding (Flaticon CDN), een titel, de bevestigingstekst, de gegevens als `FactSet` en een vervolgvraag.
+
+| Kaart | JSON-sleutel | Inhoud |
+|-------|--------------|--------|
+| `ParentCreatedCardBuilder` | `parent` | Ouderprofiel aangemaakt |
+| `KindCreatedCardBuilder` | `kind` | Kind toegevoegd |
+| `AppointmentBookedCardBuilder` | `appointment` | Afspraak geboekt met datum, leerkracht, locatie |
+| `AppointmentCancelledCardBuilder` | `cancelled` | Afspraak geannuleerd, tijdslot opnieuw vrij |
+| `DoubleBookingCardBuilder` | `conflict` | Dubbele boeking voorkomen + foutmelding |
+
+Alle andere antwoorden (overzichten, vragen, foutmeldingen) worden als gewone tekst teruggegeven.
+
+### Chat-endpoint
+
+```
+POST /api/chat
+Content-Type: application/json
+
+{ "sessionId": "demo-sessie-1", "message": "Hallo, wie ben je?" }
+```
+
+Antwoord:
+
+```json
+{ "reply": "..." }
+```
+
+`reply` bevat gewone tekst óf de JSON van een Adaptive Card.
 
 ## Vereisten
-- **.NET 10.0 SDK**
-- **SQLite database** (standaardpad: `ouderconnect.db`)
-- **OpenAI API key** (en environment variable `OPENAI_API_KEY` instellen)
-- **Ngrok** voor extern blootstellen van de bot (teams clienteg word door lecturer gehost)
 
-## Setup
-1. Zet de OpenAI API key in: `example.env` of als environment variable `OPENAI_API_KEY`
-2. De SQLite database connection string is hardcoded in `OuderConnect.WebAPI/Startup.cs`: `Data Source=ouderconnect.db`
-3. De bot URL is hardcoded in `OuderConnect.WebAPI/Startup.cs`: `http://localhost:5000`
-4. Start de WebAPI lokaal: `dotnet run` in `OuderConnect.WebAPI`
-5. Start de Bot API: `dotnet run` in `OuderConnectBot.API`
-6. Gebruik `docker-compose up --build` voor gecontaineriseerde draaiing
-7. Gebruik Ngrok om de bot extern toegankelijk te maken voor Teams
+- .NET 10 SDK
+- OpenAI API-sleutel
+- Optioneel: Ngrok om de Bot API extern bereikbaar te maken voor de AzureBot van de leerkracht
+- Optioneel: Docker Desktop
 
-## Beschikbare Scripts
-- `dotnet build` - Build alle projecten
-- `dotnet run` - Start de toepassing
-- Migraties uitvoeren met `dotnet ef migrations add/remove`
+## Lokaal starten
 
-## Belangrijke Wijzigingen ten Opzichte van de Oorspronkelijke Sjabloon
-- **Top-level statements zijn UITgeschakeld** in WebAPI (classic `Program.cs` style)
-- **AutoMapper 10.1.0** wordt handmatig geconfigureerd via `MapperConfiguration` in plaats van `AddAutoMapper` extensiemethode
-- **Alleen `OPENAI_API_KEY`** wordt opgehaald uit environment variable; alle andere config is hardcoded of lezen uit `appsettings.json`
-- **5 Adaptive Cards** gebouwd met een **vloeiende builder-pattern** (`AdaptiveCardBuilder` met method chaining)
-- **10 tool-functies** in `OuderConnectTool` (in plaats van de oorspronkelijke restaurant-thema functies)
-- **Drie-delige architectuur** (API-solution, Bot-solution, AzureBot-solution)
-- **Alle 5 projecten bouwen succesvol** met 0 fouten
-- **Configwaarden** (db-string, bot-URL, environment) zijn hardcoded in de code of lezen uit `appsettings.json`
-- **Unieke projectmappen**: `OuderConnect/` (API) en `OuderConnectBot/` (Bot), geen duplicaten op root-niveau
-- **7 aparte DTO bestanden** in plaats van één groot `DTO.cs` bestand
-- **10 async tool-functies** in plaats van de oorspronkelijke restaurant-thema functies
-- **5 adaptive cards** in plaats van de oorspronkelijke restaurant-thema cards
-- **Unit of Work patroon** geïmplementeerd in de DAL
-- **Drie-delige architectuur** (API-solution, Bot-solution) in plaats van de oorspronkelijke 2-oplossing structuur
-- **AutoMapper wordt gebruikt in de BLL** (handmatige configuratie in plaats van `AddAutoMapper` extensiemethode)
-- **Dockerfiles** voor alle 3 projecten met shared SQLite volume in docker-compose.yml
-- **Enige env var**: `OPENAI_API_KEY`
-- **Docker-compose.yml** heeft alleen `OPENAI_API_KEY` als environment variable (andere config is hardcoded)
+1. Stel de OpenAI-sleutel in als environment variable:
+   ```powershell
+   $env:OPENAI_API_KEY = "sk-..."
+   ```
+   Alle andere instellingen staan in `appsettings.json`.
+2. Start de WebAPI (poort 5000):
+   ```powershell
+   dotnet run --project OuderConnect\OuderConnect.WebAPI
+   ```
+   De SQLite-database wordt automatisch aangemaakt in `OuderConnect\OuderConnect.WebAPI\data\ouderconnect.db`.
+3. Start de Bot API (poort 5001), in een tweede terminal:
+   ```powershell
+   dotnet run --project OuderConnectBot\OuderConnectBot.API
+   ```
+   Swagger is beschikbaar op `http://localhost:5001/swagger` in de Development-omgeving.
+4. Test de bot via de `.http`-bestanden of met curl:
+   ```powershell
+   Invoke-RestMethod -Method Post -Uri http://localhost:5001/api/chat `
+     -ContentType 'application/json' `
+     -Body '{"sessionId":"test-1","message":"Hallo, wie ben je?"}'
+   ```
+5. Voor Teams: stel de Bot API extern bloot met Ngrok en geef de URL door aan de AzureBot van de leerkracht:
+   ```powershell
+   ngrok http 5001
+   ```
 
-## Belangrijke Notities
-- De SQLite database wordt gedeeld tussen WebAPI en Bot API via een shared volume in docker-compose
-- De bot kan worden getest via lokale ontwikkeling of via Docker
-- De enige die echt via environment variable moet worden ingesteld is `OPENAI_API_KEY`
-- Alle andere configuratie (db-string, bot-URL, environment) is hardcoded in de code of gelezen uit `appsettings.json`
-- De projectopvolging volgt de specificatie van drie oplossingen zoals door de docent gevraagd
-- Let op: teams ondersteunt niet alle typen adaptive cards, dus grondig testen is aanbevolen.
-- De enige env var die echt via environment moet worden ingesteld is `OPENAI_API_KEY`.
-- Alle andere config is hardcoded of uit appsettings.json te lezen.
-- De projectopvolging volgt de specificatie van drie oplossingen zoals door de docent gevraagd.
-- Let op: teams ondersteunt niet alle typen adaptive cards, dus grondig testen is aanbevolen.
-- De enige env var die echt via environment moet worden ingesteld is `OPENAI_API_KEY`.
-- Alle andere config is hardcoded of uit appsettings.json te lezen.
-- De projectopvolging volgt de specificatie van drie oplossingen zoals door de docent gevraagd.
-- Let op: teams ondersteunt niet alle typen adaptive cards, dus grondig testen is aanbevolen.
-- De enige env var die echt via environment moet worden ingesteld is `OPENAI_API_KEY`.
-- Alle andere config is hardcoded of uit appsettings.json te lezen.
-- De projectopvolging volgt de specificatie van drie oplossingen zoals door de docent gevraagd.
-- Let op: teams ondersteunt niet alle typen adaptive cards, dus grondig testen is aanbevolen.
-- De enige env var die echt via environment moet worden ingesteld is `OPENAI_API_KEY`.
-- Alle andere config is hardcoded of uit appsettings.json te lezen.
-- De projectopvolging volgt de specificatie van drie oplossingen zoals door de docent gevraagd.
-- Let op: teams ondersteunt niet alle typen adaptive cards, dus grondig testen is aanbevolen.
-- De enige env var die echt via environment moet worden ingesteld is `OPENAI_API_KEY`.
-- Alle andere config is hardcoded of uit appsettings.json te lezen.
-- De projectopvolging volgt de specificatie van drie oplossingen zoals door de docent gevraagd.
-- Let op: teams ondersteunt niet alle typen adaptive cards, dus grondig testen is aanbevolen.
-- De enige env var die echt via environment moet worden ingesteld is `OPENAI_API_KEY`.
-- Alle andere config is hardcoded of uit appsettings.json te lezen.
-- De projectopvolging volgt de specificatie van drie oplossingen zoals door de docent gevraagd.
-- Let op: teams ondersteunt niet alle typen adaptive cards, dus grondig testen is aanbevolen.
+### Builden
 
-## Belangrijkste Features
-- **3 database tabellen** met 1-tee-1-relaties: Ouders → Kinderen → Afspraken
-- **Drie-delige architectuur** (API-solution, Bot-solution)
-- **10 tool-functies** voor interactie met de API
-- **5 Adaptive Cards** met een vloeiende builder-pattern
-- **AutoMapper-overal** (handmatige configuratie in BLL-projecten)
-- **Alleen OPENAI_API_KEY via environment variable**
-- **Top-level statements UITgeschakeld** in WebAPI
-- **7 aparte DTO bestanden**
-- **7Warnings voor AutoMapper-veiligheidsaantekeningen** (verwacht, niet obstructerend)
-- **0 Build-fouten** over alle 5 projecten
+```powershell
+dotnet build OuderConnect\OuderConnect.slnx
+dotnet build OuderConnectBot\OuderConnectBot.slnx
+```
 
-## Belangrijkste Features
-- **3 database tabellen** met 1-tee-1-relaties: Ouders → Kinderen → Afspraken
-- **Drie-delige architectuur** (API-solution, Bot-solution)
-- **10 tool-functies** voor interactie met de API
-- **5 Adaptive Cards** met een vloeiende builder-pattern
-- **AutoMapper-overal** (handmatige configuratie in BLL-projecten)
-- **Alleen OPENAI_API_KEY via environment variable**
-- **Top-level statements UITgeschakeld** in WebAPI
-- **7 aparte DTO bestanden**
-- **0 Build-fouten** over alle 5 projecten
+### Docker (optioneel)
 
-## Belangrijkste Features
-- **3 database tabellen** met 1-tee-1-relaties: Ouders → Kinderen → Afspraken
-- **Drie-delige architectuur** (API-solution, Bot-solution)
-- **10 tool-functies** voor interactie met de API
-- **5 Adaptive Cards** met een vloeiende builder-pattern
-- **AutoMapper-overal** (handmatige configuratie in BLL-projecten)
-- **Alleen OPENAI_API_KEY via environment variable**
-- **Top-level statements UITgeschakeld** in WebAPI
-- **7 aparte DTO bestanden**
-- **0 Build-fouten** over alle 5 projecten
+```powershell
+$env:OPENAI_API_KEY = "sk-..."
+docker compose up --build
+```
+
+- WebAPI: `http://localhost:5000` (database in het volume `ouderconnect-data`)
+- Bot API: `http://localhost:5001`
+- De containers gebruiken intern `http://ouderconnect-webapi:8080/api/` als API-URL (ingesteld in `OuderConnectBot.API/appsettings.Production.json`).
+- Enkel `OPENAI_API_KEY` wordt als environment variable aan de Bot API-container meegegeven.
+
+## Configuratie
+
+| Instelling | Waar | Standaard |
+|------------|------|-----------|
+| `OPENAI_API_KEY` | environment variable (enige env var) | verplicht |
+| `OpenAI:Model` | `appsettings.json` van Bot API | `gpt-4o-mini` |
+| `OuderConnectApi:Url` | `appsettings.json` van Bot API | `http://localhost:5000/api/` |
+| `ConnectionStrings:Default` | `appsettings.json` van WebAPI | `Data Source=data/ouderconnect.db` |
+
+## Belangrijke opmerkingen
+
+- De **AzureBot/EchoBot van de leerkracht** is niet opgenomen in deze repository; enkel de Bot API die de berichten van de AzureBot ontvangt.
+- De **leerkrachtencatalogus** (`LeerkrachtCatalog`) is demo-data in de bot, omdat leerkrachten niet in de databank zitten. Afspraken, ouders en kinderen worden wél echt in de SQLite-database opgeslagen via de WebAPI.
+- De **afbeeldingen** op de Adaptive Cards worden gehost via de Flaticon CDN en vereisen internettoegang in Teams.
+- De **database** wordt niet vooraf meegeleverd; ze wordt bij de eerste start van de WebAPI aangemaakt.
+- De API-tests zijn uitgevoerd met de WebAPI en Bot API lokaal; de Teams-integratie zelf hangt af van de AzureBot van de leerkracht.

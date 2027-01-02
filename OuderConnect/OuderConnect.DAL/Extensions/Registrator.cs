@@ -17,6 +17,8 @@ namespace OuderConnect.DAL
             services.AddScoped<IKindRepository, KindRepository>();
             services.AddScoped<IAfspraakRepository, AfspraakRepository>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+            return services;
         }
     }
 }

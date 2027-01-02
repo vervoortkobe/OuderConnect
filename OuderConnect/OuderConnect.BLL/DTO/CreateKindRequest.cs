@@ -13,7 +13,7 @@ namespace OuderConnect.BLL.DTO
         public string Klas { get; set; } = string.Empty;
 
         [Required]
-        [StringLength(20)]
-        public string OuderNaam { get; set; } = string.Empty; // For simplicity, we use name
+        [Range(1, int.MaxValue, ErrorMessage = "OuderId moet een geldige ouder-id zijn.")]
+        public int OuderId { get; set; }
     }
 }

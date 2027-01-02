@@ -6,6 +6,8 @@ namespace OuderConnect.DAL.Repositories
 
         Task<List<Kind>> GetAllAsync(CancellationToken cancellationToken = default);
 
+        Task<List<Kind>> GetByOuderIdAsync(int ouderId, CancellationToken cancellationToken = default);
+
         void Create(Kind kind);
 
         void Update(Kind kind);

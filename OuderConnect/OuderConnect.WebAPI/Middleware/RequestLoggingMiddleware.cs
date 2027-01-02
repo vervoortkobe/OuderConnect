@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace AllergyScan.WebAPI.Middleware
+namespace OuderConnect.WebAPI.Middleware
 {
     /// <summary>Writes one console log line for every HTTP request, including its final status code and duration.</summary>
     public class RequestLoggingMiddleware

@@ -1,21 +1,40 @@
 using CardsBot.Core;
 
-var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddCors(options =>
+namespace CardsBot.API
 {
-    options.AddDefaultPolicy(policy =>
-        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
-});
+    public class Program
+    {
+        public static void Main(string[] args)
+        {
+            var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddOuderConnectBot();
+            builder.Services.AddSwaggerGen();
 
-builder.Services.AddControllers();
+            builder.Services.AddCors(options =>
+            {
+                options.AddDefaultPolicy(policy =>
+                    policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+            });
 
-var app = builder.Build();
+            builder.Services.AddOuderConnectBot();
 
-app.UseCors();
+            builder.Services.AddControllers();
+            builder.Services.AddOpenApi();
 
-app.MapControllers();
+            var app = builder.Build();
 
-app.Run();
+            if (app.Environment.IsDevelopment())
+            {
+                app.UseSwagger();
+                app.UseSwaggerUI();
+                app.MapOpenApi();
+            }
+
+            app.UseCors();
+
+            app.MapControllers();
+
+            app.Run();
+        }
+    }
+}

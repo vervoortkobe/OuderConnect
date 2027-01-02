@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using OuderConnect.DAL.Contexts;
-using OuderConnect.DAL;
 
 namespace OuderConnect.DAL.Repositories
 {
@@ -29,6 +28,13 @@ namespace OuderConnect.DAL.Repositories
         {
             return _context.Afspraken
                 .Where(a => a.KindId == kindId)
+                .ToListAsync(cancellationToken);
+        }
+
+        public Task<List<Afspraak>> GetByOuderIdAsync(int ouderId, CancellationToken cancellationToken = default)
+        {
+            return _context.Afspraken
+                .Where(a => a.Kind.OuderId == ouderId)
                 .ToListAsync(cancellationToken);
         }
 

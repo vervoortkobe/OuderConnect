@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace OuderConnect.BLL.DTO
 {
     public sealed class KindDTO
@@ -11,7 +9,5 @@ namespace OuderConnect.BLL.DTO
         public string Klas { get; set; } = string.Empty;
 
         public int OuderId { get; set; }
-
-        public OuderDTO? Ouder { get; set; }
     }
 }

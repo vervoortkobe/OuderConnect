@@ -1,11 +1,17 @@
+using CardsBot.Core.Models;
+using System.Text.Json.Serialization;
+
 namespace CardsBot.API.CoreResponses
 {
     public class KindCreatedResponse
     {
-        public string Naam { get; set; } = string.Empty;
-        public string Klas { get; set; } = string.Empty;
-        public string OuderNaam { get; set; } = string.Empty;
+        [JsonPropertyName("answer")]
         public string Answer { get; set; } = string.Empty;
+
+        [JsonPropertyName("kind")]
+        public KindModel? Kind { get; set; }
+
+        [JsonPropertyName("question")]
         public string Question { get; set; } = string.Empty;
     }
 }

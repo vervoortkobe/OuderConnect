@@ -27,7 +27,15 @@ namespace OuderConnect.WebAPI.Controllers
         [HttpGet("{id:int}")]
         public async Task<ActionResult<KindDTO>> GetById(int id, CancellationToken cancellationToken)
         {
-            return Ok(await _kindService.GetByIdAsync(id, cancellationToken));
+            var kind = await _kindService.GetByIdAsync(id, cancellationToken);
+            return kind == null ? NotFound() : Ok(kind);
+        }
+
+        /// <summary>Returns all children of one parent.</summary>
+        [HttpGet("ouder/{ouderId:int}")]
+        public async Task<ActionResult<List<KindDTO>>> GetByOuderId(int ouderId, CancellationToken cancellationToken)
+        {
+            return Ok(await _kindService.GetByOuderIdAsync(ouderId, cancellationToken));
         }
 
         /// <summary>Creates a new child.</summary>

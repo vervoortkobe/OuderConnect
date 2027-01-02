@@ -8,6 +8,8 @@ namespace OuderConnect.BLL.Interfaces
 
         Task<OuderDTO?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
+        Task<OuderDTO?> GetByEmailAsync(string email, CancellationToken cancellationToken = default);
+
         Task<OuderDTO> CreateAsync(CreateOuderRequest request, CancellationToken cancellationToken = default);
 
         Task<OuderDTO> UpdateAsync(int id, CreateOuderRequest request, CancellationToken cancellationToken = default);

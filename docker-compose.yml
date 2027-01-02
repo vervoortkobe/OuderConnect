@@ -1,19 +1,23 @@
 services:
   ouderconnect-webapi:
     build:
-      context: ./OuderConnect.WebAPI
+      context: ./OuderConnect
+      dockerfile: Dockerfile
     container_name: ouderconnect-webapi
     restart: always
     ports:
-      - "5000:80"
+      - "5000:5000"
+    volumes:
+      - ouderconnect-data:/app/data
 
   ouderconnect-bot-api:
     build:
-      context: ./OuderConnectBot.API
+      context: ./OuderConnectBot
+      dockerfile: OuderConnectBot.API/Dockerfile
     container_name: ouderconnect-bot-api
     restart: always
     ports:
-      - "5001:80"
+      - "5001:5001"
     environment:
       OPENAI_API_KEY
     depends_on:

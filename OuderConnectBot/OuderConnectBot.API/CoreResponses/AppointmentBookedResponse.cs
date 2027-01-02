@@ -1,13 +1,17 @@
+using CardsBot.Core.Models;
+using System.Text.Json.Serialization;
+
 namespace CardsBot.API.CoreResponses
 {
     public class AppointmentBookedResponse
     {
-        public string LeerkrachtNaam { get; set; } = string.Empty;
-        public string Onderwerp { get; set; } = string.Empty;
-        public string DatumTijd { get; set; } = string.Empty;
-        public string Modus { get; set; } = string.Empty;
-        public string Locatie { get; set; } = string.Empty;
+        [JsonPropertyName("answer")]
         public string Answer { get; set; } = string.Empty;
+
+        [JsonPropertyName("appointment")]
+        public AfspraakModel? Appointment { get; set; }
+
+        [JsonPropertyName("question")]
         public string Question { get; set; } = string.Empty;
     }
 }

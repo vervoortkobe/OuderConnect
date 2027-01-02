@@ -1,12 +1,17 @@
+using CardsBot.Core.Models;
+using System.Text.Json.Serialization;
+
 namespace CardsBot.API.CoreResponses
 {
     public class ParentCreatedResponse
     {
-        public string Naam { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty;
-        public string TelefoonNummer { get; set; } = string.Empty;
-        public string Voorkeur { get; set; } = string.Empty;
+        [JsonPropertyName("answer")]
         public string Answer { get; set; } = string.Empty;
+
+        [JsonPropertyName("parent")]
+        public OuderModel? Parent { get; set; }
+
+        [JsonPropertyName("question")]
         public string Question { get; set; } = string.Empty;
     }
 }

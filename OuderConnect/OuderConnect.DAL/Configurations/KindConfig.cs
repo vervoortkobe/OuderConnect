@@ -17,15 +17,7 @@ namespace OuderConnect.DAL.Configurations
                 .IsRequired()
                 .HasMaxLength(10);
 
-            builder.HasOne(k => k.Ouder)
-                .WithMany(o => o.Kinds)
-                .HasForeignKey(k => k.OuderId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            builder.HasMany(k => k.Afspraken)
-                .WithOne(a => a.Kind)
-                .HasForeignKey(a => a.KindId)
-                .OnDelete(DeleteBehavior.Cascade);
+            // De relatie Kind -> Ouder (en de delete-rule) wordt in OuderConfig geconfigureerd.
         }
     }
 }

@@ -9,25 +9,34 @@ namespace OuderConnect.WebAPI.Controllers
     [Produces("application/json")]
     public class OudersController : ControllerBase
     {
-        private readonly IOuderService _ouerService;
+        private readonly IOuderService _ouderService;
 
         public OudersController(IOuderService ouderService)
         {
-            _ouerService = ouderService;
+            _ouderService = ouderService;
         }
 
         /// <summary>Returns all parents.</summary>
         [HttpGet]
         public async Task<ActionResult<List<OuderDTO>>> GetAll(CancellationToken cancellationToken)
         {
-            return Ok(await _ouerService.GetAllAsync(cancellationToken));
+            return Ok(await _ouderService.GetAllAsync(cancellationToken));
         }
 
         /// <summary>Returns one parent.</summary>
         [HttpGet("{id:int}")]
         public async Task<ActionResult<OuderDTO>> GetById(int id, CancellationToken cancellationToken)
         {
-            return Ok(await _ouerService.GetByIdAsync(id, cancellationToken));
+            var ouder = await _ouderService.GetByIdAsync(id, cancellationToken);
+            return ouder == null ? NotFound() : Ok(ouder);
+        }
+
+        /// <summary>Returns a parent by e-mail address.</summary>
+        [HttpGet("by-email")]
+        public async Task<ActionResult<OuderDTO>> GetByEmail([FromQuery] string email, CancellationToken cancellationToken)
+        {
+            var ouder = await _ouderService.GetByEmailAsync(email, cancellationToken);
+            return ouder == null ? NotFound() : Ok(ouder);
         }
 
         /// <summary>Creates a new parent.</summary>
@@ -36,7 +45,7 @@ namespace OuderConnect.WebAPI.Controllers
             [FromBody] CreateOuderRequest request,
             CancellationToken cancellationToken)
         {
-            var ouder = await _ouerService.CreateAsync(request, cancellationToken);
+            var ouder = await _ouderService.CreateAsync(request, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = ouder.Id }, ouder);
         }
 
@@ -47,14 +56,14 @@ namespace OuderConnect.WebAPI.Controllers
             [FromBody] CreateOuderRequest request,
             CancellationToken cancellationToken)
         {
-            return Ok(await _ouerService.UpdateAsync(id, request, cancellationToken));
+            return Ok(await _ouderService.UpdateAsync(id, request, cancellationToken));
         }
 
         /// <summary>Deletes a parent.</summary>
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
         {
-            await _ouerService.DeleteAsync(id, cancellationToken);
+            await _ouderService.DeleteAsync(id, cancellationToken);
             return NoContent();
         }
     }

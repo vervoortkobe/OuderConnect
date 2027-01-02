@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using OuderConnect.DAL.Contexts;
-using OuderConnect.DAL;
 
 namespace OuderConnect.DAL.Repositories
 {
@@ -16,15 +15,19 @@ namespace OuderConnect.DAL.Repositories
         public Task<Kind?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
             return _context.Kinds
-                .Include(k => k.Ouder)
                 .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
         }
 
         public Task<List<Kind>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             return _context.Kinds
-                .Include(k => k.Ouder)
-                .ThenInclude(o => o.Kinds)
+                .ToListAsync(cancellationToken);
+        }
+
+        public Task<List<Kind>> GetByOuderIdAsync(int ouderId, CancellationToken cancellationToken = default)
+        {
+            return _context.Kinds
+                .Where(k => k.OuderId == ouderId)
                 .ToListAsync(cancellationToken);
         }
 
