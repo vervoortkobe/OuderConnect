@@ -1,5 +1,4 @@
 using CardsBot.API.CoreResponses;
-using System.Text.Json;
 
 namespace CardsBot.API.AdaptiveCardBuilders
 {
@@ -9,118 +8,26 @@ namespace CardsBot.API.AdaptiveCardBuilders
         {
             var parent = response.Parent;
 
-            var body = new List<object>
-            {
-                new
-                {
-                    type = "Container",
-                    style = "emphasis",
-                    items = new object[]
-                    {
-                        new
-                        {
-                            type = "ColumnSet",
-                            columns = new object[]
-                            {
-                                new
-                                {
-                                    type = "Column",
-                                    width = "auto",
-                                    items = new object[]
-                                    {
-                                        new
-                                        {
-                                            type = "Image",
-                                            url = "https://cdn-icons-png.flaticon.com/512/4140/4140048.png",
-                                            size = "Small",
-                                            altText = "Ouderprofiel",
-                                            pixelWidth = 48,
-                                            pixelHeight = 48
-                                        }
-                                    }
-                                },
-                                new
-                                {
-                                    type = "Column",
-                                    width = "stretch",
-                                    items = new object[]
-                                    {
-                                        new
-                                        {
-                                            type = "TextBlock",
-                                            text = "Ouderprofiel aangemaakt",
-                                            weight = "Bolder",
-                                            size = "Large",
-                                            color = "Accent",
-                                            wrap = true
-                                        },
-                                        new
-                                        {
-                                            type = "TextBlock",
-                                            text = response.Answer,
-                                            wrap = true,
-                                            spacing = "Small"
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            };
+            var card = new AdaptiveCard()
+                .SetTitle("Ouderprofiel aangemaakt", "Accent")
+                .SetDescription(response.Answer)
+                .SetImage(
+                    "https://cdn-icons-png.flaticon.com/512/4140/4140048.png",
+                    "Ouderprofiel");
 
             if (parent != null)
             {
-                body.Add(new
+                card.AddFacts("Gegevens van het ouderprofiel", new[]
                 {
-                    type = "Container",
-                    spacing = "Medium",
-                    items = new object[]
-                    {
-                        new
-                        {
-                            type = "TextBlock",
-                            text = "Gegevens van het ouderprofiel",
-                            weight = "Bolder",
-                            size = "Medium",
-                            color = "Accent",
-                            wrap = true
-                        },
-                        new
-                        {
-                            type = "FactSet",
-                            facts = new object[]
-                            {
-                                new { title = "Naam:", value = parent.Naam },
-                                new { title = "E-mail:", value = parent.Email },
-                                new { title = "Telefoonnummer:", value = parent.TelefoonNummer }
-                            }
-                        }
-                    }
+                    new Fact("Naam:", parent.Naam),
+                    new Fact("E-mail:", parent.Email),
+                    new Fact("Telefoonnummer:", parent.TelefoonNummer)
                 });
             }
 
-            if (!string.IsNullOrWhiteSpace(response.Question))
-            {
-                body.Add(new
-                {
-                    type = "TextBlock",
-                    text = response.Question,
-                    wrap = true,
-                    spacing = "Medium",
-                    isSubtle = true
-                });
-            }
-
-            var adaptiveCard = new Dictionary<string, object>
-            {
-                ["$schema"] = "http://adaptivecards.io/schemas/adaptive-card.json",
-                ["type"] = "AdaptiveCard",
-                ["version"] = "1.0",
-                ["body"] = body
-            };
-
-            return JsonSerializer.Serialize(adaptiveCard);
+            return card
+                .SetQuestion(response.Question)
+                .Build();
         }
     }
 }

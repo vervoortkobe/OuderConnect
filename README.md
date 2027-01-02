@@ -235,6 +235,20 @@ Vakken worden niet als zelfstandig gespreksonderwerp gebruikt, maar ondersteunen
 
 De `ChatController` volgt de lesaanpak: hij controleert met `HasKey` welke JSON-sleutel de bot terugstuurde, deserialiseert naar een getypeerde response-DTO en laat de bijhorende card builder de kaart maken. De kaarten bevatten telkens een gehoste afbeelding (Flaticon CDN), een titel, de bevestigingstekst, de gegevens als `FactSet` en een vervolgvraag.
 
+De vijf card builders gebruiken een gedeelde fluent builder `AdaptiveCard` (met `Fact`), vergelijkbaar met `new Embed().setTitle(...)` in Discord.js. Elke kaart blijft in een eigen bestand staan, maar de kaart zelf wordt kort en leesbaar opgebouwd:
+
+```csharp
+new AdaptiveCard()
+    .SetTitle("Ouderprofiel aangemaakt")
+    .SetDescription(response.Answer)
+    .SetImage("https://.../icon.png", "Ouderprofiel")
+    .AddFacts("Gegevens van het ouderprofiel", facts)
+    .SetQuestion(response.Question)
+    .Build();
+```
+
+`AdaptiveCard` ondersteunt `SetTitle`, `SetDescription`, `SetImage`, `AddFacts`, `AddText` en `SetQuestion`, en serialiseert naar dezelfde Adaptive Card-JSON die Teams verwacht.
+
 | Kaart | JSON-sleutel | Inhoud |
 |-------|--------------|--------|
 | `ParentCreatedCardBuilder` | `parent` | Ouderprofiel aangemaakt |

@@ -1,6 +1,5 @@
 using CardsBot.API.CoreResponses;
 using System.Globalization;
-using System.Text.Json;
 
 namespace CardsBot.API.AdaptiveCardBuilders
 {
@@ -10,65 +9,12 @@ namespace CardsBot.API.AdaptiveCardBuilders
         {
             var appointment = response.Appointment;
 
-            var body = new List<object>
-            {
-                new
-                {
-                    type = "Container",
-                    style = "emphasis",
-                    items = new object[]
-                    {
-                        new
-                        {
-                            type = "ColumnSet",
-                            columns = new object[]
-                            {
-                                new
-                                {
-                                    type = "Column",
-                                    width = "auto",
-                                    items = new object[]
-                                    {
-                                        new
-                                        {
-                                            type = "Image",
-                                            url = "https://cdn-icons-png.flaticon.com/512/2693/2693507.png",
-                                            size = "Small",
-                                            altText = "Afspraak geboekt",
-                                            pixelWidth = 48,
-                                            pixelHeight = 48
-                                        }
-                                    }
-                                },
-                                new
-                                {
-                                    type = "Column",
-                                    width = "stretch",
-                                    items = new object[]
-                                    {
-                                        new
-                                        {
-                                            type = "TextBlock",
-                                            text = "Afspraak geboekt",
-                                            weight = "Bolder",
-                                            size = "Large",
-                                            color = "Good",
-                                            wrap = true
-                                        },
-                                        new
-                                        {
-                                            type = "TextBlock",
-                                            text = response.Answer,
-                                            wrap = true,
-                                            spacing = "Small"
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            };
+            var card = new AdaptiveCard()
+                .SetTitle("Afspraak geboekt", "Good")
+                .SetDescription(response.Answer)
+                .SetImage(
+                    "https://cdn-icons-png.flaticon.com/512/2693/2693507.png",
+                    "Afspraak geboekt");
 
             if (appointment != null)
             {
@@ -76,23 +22,23 @@ namespace CardsBot.API.AdaptiveCardBuilders
                     ? "Onbekend"
                     : appointment.DatumTijd.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
 
-                var facts = new List<object>
+                var facts = new List<Fact>
                 {
-                    new { title = "Afspraak-id:", value = appointment.Id.ToString() },
-                    new { title = "Leerkracht:", value = appointment.LeerkrachtNaam }
+                    new("Afspraak-id:", appointment.Id.ToString()),
+                    new("Leerkracht:", appointment.LeerkrachtNaam)
                 };
 
                 if (!string.IsNullOrWhiteSpace(appointment.VakNaam))
                 {
-                    facts.Add(new { title = "Vak:", value = appointment.VakNaam });
+                    facts.Add(new Fact("Vak:", appointment.VakNaam));
                 }
 
-                facts.AddRange(new object[]
+                facts.AddRange(new[]
                 {
-                    new { title = "Onderwerp:", value = appointment.Onderwerp },
-                    new { title = "Datum en tijd:", value = datumTekst },
-                    new { title = "Type gesprek:", value = appointment.Modus },
-                    new { title = "Locatie:", value = appointment.Locatie }
+                    new Fact("Onderwerp:", appointment.Onderwerp),
+                    new Fact("Datum en tijd:", datumTekst),
+                    new Fact("Type gesprek:", appointment.Modus),
+                    new Fact("Locatie:", appointment.Locatie)
                 });
 
                 if (!string.IsNullOrWhiteSpace(appointment.KindNaam))
@@ -100,65 +46,24 @@ namespace CardsBot.API.AdaptiveCardBuilders
                     var kindValue = string.IsNullOrWhiteSpace(appointment.Klas)
                         ? appointment.KindNaam
                         : $"{appointment.KindNaam} ({appointment.Klas})";
-                    facts.Add(new { title = "Kind:", value = kindValue });
+                    facts.Add(new Fact("Kind:", kindValue));
                 }
                 else
                 {
-                    facts.Add(new { title = "Kind-id:", value = appointment.KindId.ToString() });
+                    facts.Add(new Fact("Kind-id:", appointment.KindId.ToString()));
                 }
 
                 if (!string.IsNullOrWhiteSpace(appointment.OuderNaam))
                 {
-                    facts.Add(new { title = "Ouder:", value = appointment.OuderNaam });
+                    facts.Add(new Fact("Ouder:", appointment.OuderNaam));
                 }
 
-                body.Add(new
-                {
-                    type = "Container",
-                    spacing = "Medium",
-                    items = new object[]
-                    {
-                        new
-                        {
-                            type = "TextBlock",
-                            text = "Details van de afspraak",
-                            weight = "Bolder",
-                            size = "Medium",
-                            color = "Accent",
-                            wrap = true
-                        },
-                        new
-                        {
-                            type = "FactSet",
-                            facts = facts.ToArray()
-                        }
-                    }
-                });
+                card.AddFacts("Details van de afspraak", facts);
             }
 
-            if (!string.IsNullOrWhiteSpace(response.Question))
-            {
-                body.Add(new
-                {
-                    type = "TextBlock",
-                    text = response.Question,
-                    wrap = true,
-                    spacing = "Medium",
-                    isSubtle = true
-                });
-            }
-
-            var adaptiveCard = new Dictionary<string, object>
-            {
-                ["$schema"] = "http://adaptivecards.io/schemas/adaptive-card.json",
-                ["type"] = "AdaptiveCard",
-                ["version"] = "1.0",
-                ["body"] = body
-            };
-
-            return JsonSerializer.Serialize(adaptiveCard);
+            return card
+                .SetQuestion(response.Question)
+                .Build();
         }
-
-
     }
 }
