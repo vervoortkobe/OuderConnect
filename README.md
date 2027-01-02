@@ -8,10 +8,11 @@ Gemaakt door **Kobe Vervoort** voor het vak AI.NET (Thomas More Hogeschool, Geel
 
 Het project bestaat uit twee oplossingen in deze repository en een derde oplossing die door de leerkracht gehost wordt:
 
-1. **API-solution (`OuderConnect/`)** – .NET 10 WebAPI in drie lagen:
-   - `OuderConnect.WebAPI`: controllers, middleware, `Startup`, configuratie.
-   - `OuderConnect.BLL`: DTO's, interfaces, services, validatie, AutoMapper-profiel.
-   - `OuderConnect.DAL`: EF Core `DbContext`, entiteiten, configuraties, repositories en Unit of Work.
+1. **API-solution (`OuderConnect/`)** – .NET 10 WebAPI volgens dezelfde gelaagde structuur als ChronoSyncAPI, met vier projecten:
+   - `Domain`: domeinentiteiten (`Ouder`, `Kind`, `Afspraak`) en hun relaties.
+   - `Application`: CQRS-queries en -commands met MediatR, DTO's, FluentValidation-validatoren, AutoMapper-profiel, repository- en Unit of Work-interfaces en uitzonderingen.
+   - `Infrastructure`: EF Core `OuderConnectContext`, entiteitsconfiguraties, repositories (met generieke basisrepository), Unit of Work en SQLite-registratie.
+   - `WebAPI`: `Program` (minimal hosting), controllers die via `IMediator` communiceren, middleware, Swagger en configuratie.
 2. **Bot-solution (`OuderConnectBot/`)** – .NET 10 chatbot-API in twee lagen:
    - `OuderConnectBot.API`: `POST /api/chat`, `ChatController`, 5 Adaptive Card builders en getypeerde response-DTO's.
    - `OuderConnectBot.Core`: `DependencyInjection`, de AI-agent (Microsoft Agents AI + OpenAI), `AgentChatService`, tools en modellen.
@@ -75,7 +76,12 @@ IChatClient chatClient = client.GetChatClient(model).AsIChatClient();
 AIAgent agent = chatClient.AsAIAgent(
     instructions: instructions,
     name: "OuderConnectAssistant",
-    tools: [ AIFunctionFactory.Create(tool.GetAllOudersAsync), ... ]);
+    tools: [
+        .. ToolExtensions.CreateToolsFrom(ouderTool),
+        .. ToolExtensions.CreateToolsFrom(kindTool),
+        .. ToolExtensions.CreateToolsFrom(afspraakTool),
+        .. ToolExtensions.CreateToolsFrom(leerkrachtTool)
+    ]);
 ```
 
 - **Model:** `gpt-4o-mini` (instelbaar via `OpenAI:Model`).
@@ -152,9 +158,9 @@ Antwoord:
    Alle andere instellingen staan in `appsettings.json`.
 2. Start de WebAPI (poort 5000):
    ```powershell
-   dotnet run --project OuderConnect\OuderConnect.WebAPI
+   dotnet run --project OuderConnect\WebAPI
    ```
-   De SQLite-database wordt automatisch aangemaakt in `OuderConnect\OuderConnect.WebAPI\data\ouderconnect.db`.
+   De SQLite-database wordt automatisch aangemaakt in `OuderConnect\WebAPI\data\ouderconnect.db`. Swagger is in de Development-omgeving bereikbaar op `http://localhost:5000/swagger`.
 3. Start de Bot API (poort 5001), in een tweede terminal:
    ```powershell
    dotnet run --project OuderConnectBot\OuderConnectBot.API
@@ -187,7 +193,7 @@ docker compose up --build
 
 - WebAPI: `http://localhost:5000` (database in het volume `ouderconnect-data`)
 - Bot API: `http://localhost:5001`
-- De containers gebruiken intern `http://ouderconnect-webapi:8080/api/` als API-URL (ingesteld in `OuderConnectBot.API/appsettings.Production.json`).
+- De containers gebruiken intern `http://ouderconnect-webapi:5000/api/` als API-URL (ingesteld in `OuderConnectBot.API/appsettings.Production.json`).
 - Enkel `OPENAI_API_KEY` wordt als environment variable aan de Bot API-container meegegeven.
 
 ## Configuratie

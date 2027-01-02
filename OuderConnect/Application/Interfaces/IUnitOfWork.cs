@@ -1,0 +1,10 @@
+namespace Application.Interfaces;
+
+public interface IUnitOfWork
+{
+    IOuderRepository OuderRepository { get; }
+    IKindRepository KindRepository { get; }
+    IAfspraakRepository AfspraakRepository { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+}

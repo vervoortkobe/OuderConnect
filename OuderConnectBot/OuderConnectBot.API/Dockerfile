@@ -12,9 +12,9 @@ RUN dotnet publish "OuderConnectBot.API.csproj" -c Release -o /app/publish /p:Us
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
-ENV ASPNETCORE_HTTP_PORTS=8080
+ENV ASPNETCORE_HTTP_PORTS=5001
 ENV DOTNET_EnableDiagnostics=0
-EXPOSE 8080
+EXPOSE 5001
 
 COPY --from=build /app/publish .
 
