@@ -65,7 +65,7 @@ Content-Type: application/json
 GET {{WebAPI_HostAddress}}/api/kinderen/ouder/1
 Accept: application/json
 
-### Afspraak (oudercontact-afspraak) aanmaken
+### Afspraak aanmaken
 POST {{WebAPI_HostAddress}}/api/afspraken
 Content-Type: application/json
 

@@ -1,6 +1,6 @@
 # OuderConnect - AI.NET Challenge 2
 
-OuderConnect is een transactionele Teams-chatbot waarmee **ouders** hun ouderprofiel, hun kinderen en oudercontact-afspraken kunnen beheren, en waarmee **leerkrachten** hun gegevens, afspraken en vrije tijdsloten voor het oudercontact kunnen opvragen en beheren. Ouders kunnen ook alle vakken en de leerkrachten per vak opzoeken. De bot begrijpt natuurlijke taal (Nederlands), roept de juiste tools aan op de backend-API en antwoordt met gewone tekst of met een Adaptive Card.
+OuderConnect is een transactionele Teams-chatbot waarmee **ouders** hun ouderprofiel, hun kinderen en afspraken kunnen beheren, en waarmee **leerkrachten** hun gegevens, afspraken en vrije tijdsloten voor het oudercontact kunnen opvragen en beheren. Ouders kunnen ook alle vakken en de leerkrachten per vak opzoeken. De bot begrijpt natuurlijke taal (Nederlands), roept de juiste tools aan op de backend-API en antwoordt met gewone tekst of met een Adaptive Card.
 
 Gemaakt door **Kobe Vervoort** voor het vak AI.NET (Thomas More Hogeschool, Geel).
 
@@ -32,7 +32,7 @@ Vak (1) ──< Leerkracht (1) ──< Afspraak >── (1) Kind >── (1) Oud
 | `Leerkracht`| `Id`, `Naam`, `Email` (uniek), `VakId`, `Klas`, `IsKlastitularis`, `Lokaal`, `FotoUrl`, `TeamsUrl` |
 | `Afspraak`  | `Id`, `KindId`, `LeerkrachtId`, `Onderwerp`, `DatumTijd`, `Modus` (`Fysiek` of `Online`), `Locatie` |
 
-Een **`Afspraak` is een oudercontact-afspraak**: een gesprek tussen een ouder (via zijn/haar kind) en een leerkracht. Daarom koppelt `Afspraak` zowel aan `Kind` (dat naar de ouder verwijst) als aan `Leerkracht`. Die leerkracht geeft op zijn beurt les in één `Vak`.
+Een **`Afspraak`** is een gesprek tussen een ouder (via zijn/haar kind) en een leerkracht. Daarom koppelt `Afspraak` zowel aan `Kind` (dat naar de ouder verwijst) als aan `Leerkracht`. Die leerkracht geeft op zijn beurt les in één `Vak`.
 
 De SQLite-database (`ouderconnect.db`) wordt bij de eerste start automatisch aangemaakt met `EnsureCreated()`. De acht vakken en acht leerkrachten worden via EF Core seed-data (`HasData`) aangemaakt.
 
@@ -45,7 +45,7 @@ De chatbot is er voor twee doelgroepen: ouders en leerkrachten. Daarom is `Leerk
 Ook `Vak` is een volwaardige entiteit met een `VakDTO` en endpoints:
 
 - een leerkracht geeft les in een vak (`Leerkracht.VakId` → `Vak`);
-- een oudercontact-afspraak is met een leerkracht van een bepaald vak (`AfspraakDTO` bevat `vakId` en `vakNaam`);
+- een afspraak is met een leerkracht van een bepaald vak (`AfspraakDTO` bevat `vakId` en `vakNaam`);
 - een ouder kan alle vakken bekijken en de leerkrachten per vak opvragen (`/api/vakken` en `/api/leerkrachten?vakId=...`);
 - de bot kan zo de juiste leerkracht voor een vak voorstellen en boeken.
 
@@ -77,7 +77,7 @@ Basis-URL lokaal: `http://localhost:5000`
 | `GET`    | `/api/leerkrachten/{id}` | Eén leerkracht |
 | `GET`    | `/api/leerkrachten/by-email?email=...` | Leerkracht opzoeken op e-mailadres |
 | `GET`    | `/api/leerkrachten/by-naam?naam=...` | Leerkracht opzoeken op exacte volledige naam |
-| `GET`    | `/api/afspraken` | Alle oudercontact-afspraken |
+| `GET`    | `/api/afspraken` | Alle afspraken |
 | `GET`    | `/api/afspraken/{id}` | Eén afspraak |
 | `GET`    | `/api/afspraken/kind/{kindId}` | Afspraken van één kind |
 | `GET`    | `/api/afspraken/ouder/{ouderId}` | Afspraken van alle kinderen van één ouder |
@@ -125,7 +125,7 @@ De tools staan in aparte bestanden onder `OuderConnectBot.Core/Tools/` en erven 
 
 - `OuderTool.cs` - **Ouders:** `GetAllOudersAsync`, `GetOuderByIdAsync`, `GetOuderByEmailAsync`, `CreateOuderAsync`, `UpdateOuderAsync`, `DeleteOuderAsync`
 - `KindTool.cs` - **Kinderen:** `GetAllKinderenAsync`, `GetKinderenByOuderAsync`, `GetKindByIdAsync`, `CreateKindAsync`, `UpdateKindAsync`, `DeleteKindAsync`
-- `AfspraakTool.cs` - **Oudercontact-afspraken:** `GetAllAppointmentsAsync`, `GetAppointmentByIdAsync`, `GetAppointmentsByKindAsync`, `GetAppointmentsByOuderAsync`, `GetAppointmentsByLeerkrachtAsync`, `CreateAppointmentAsync` (vereist `kindId` + 5 andere velden), `UpdateAppointmentAsync`, `CancelAppointmentAsync`
+- `AfspraakTool.cs` - **Afspraken:** `GetAllAppointmentsAsync`, `GetAppointmentByIdAsync`, `GetAppointmentsByKindAsync`, `GetAppointmentsByOuderAsync`, `GetAppointmentsByLeerkrachtAsync`, `CreateAppointmentAsync` (vereist `kindId` + 5 andere velden), `UpdateAppointmentAsync`, `CancelAppointmentAsync`
 - `LeerkrachtTool.cs` - **Leerkrachten en planning:** `SearchLeerkrachtenAsync` (zoekt via de API op naam, vak en klas), `GetLeerkrachtenByVakAsync` (alle leerkrachten van één vak), `GetLeerkrachtByIdAsync`, `GetLeerkrachtByEmailAsync`, `GetLeerkrachtByNaamAsync`, `GetAvailableSlotsAsync` (berekent vrije/bezette blokken van 20 min tussen 16:00 en 20:00 voor een leerkracht op een datum)
 - `VakTool.cs` - **Vakken:** `GetAllVakkenAsync`, `GetVakByIdAsync`, `GetVakByNaamAsync`
 
@@ -133,10 +133,71 @@ De tools staan in aparte bestanden onder `OuderConnectBot.Core/Tools/` en erven 
 
 Schrijfacties geven een gestructureerd `ToolResult<T>` terug (`success`, `statusCode`, `data`, `error`), zodat de AI een 409-conflict kan herkennen en correct kan reageren.
 
-### Ondersteunde gesprekken
+### Onderwerpen, tools en mogelijkheden
 
-- **Ouders:** ouderprofiel aanmaken/opzoeken/aanpassen/verwijderen, kinderen toevoegen/aanpassen/verwijderen, vakken en leerkrachten per vak bekijken, vrije tijdsloten opvragen, oudercontact-afspraken boeken, aanpassen, annuleren en overzichten bekijken.
-- **Leerkrachten:** zich identificeren via naam of e-mail, hun afspraken en agenda bekijken (met kind, klas, ouder, vak en onderwerp), vrije tijdsloten opvragen, leerkrachten zoeken op naam/vak/klas en bestaande afspraken aanpassen of annuleren.
+De chatbot heeft drie **hoofdonderwerpen**: **Ouders**, **Leerkrachten** en **Afspraken**. **Kinderen** en **Vakken** zijn **ondersteunende onderwerpen**: de chatbot start daar geen zelfstandig gesprek over, maar gebruikt ze binnen de ouder-, leerkracht- en afspraakflow. Kinderen horen bij een ouder en vakken helpen om de juiste leerkracht voor een afspraak te vinden.
+
+#### Ouders (hoofdonderwerp)
+
+| Tool | Wat kan de chatbot hiermee? |
+|------|-----------------------------|
+| `GetAllOudersAsync` | Alle ouderprofielen opvragen. |
+| `GetOuderByIdAsync` | Eén ouderprofiel opzoeken op id. |
+| `GetOuderByEmailAsync` | Een bestaand ouderprofiel opzoeken op e-mailadres. Dit is het startpunt voor een terugkerende ouder. |
+| `CreateOuderAsync` | Een nieuw ouderprofiel aanmaken met naam, e-mail, telefoonnummer en voorkeur (`Fysiek` of `Online`). Geeft de `parent`-kaart terug. |
+| `UpdateOuderAsync` | Een bestaand ouderprofiel aanpassen. De bot haalt eerst het huidige profiel op. |
+| `DeleteOuderAsync` | Een ouderprofiel verwijderen na expliciete bevestiging. De bot waarschuwt dat de kinderen en afspraken van de ouder ook verwijderd worden. |
+
+#### Leerkrachten (hoofdonderwerp)
+
+| Tool | Wat kan de chatbot hiermee? |
+|------|-----------------------------|
+| `SearchLeerkrachtenAsync` | Leerkrachten zoeken op (deel van) naam, vak en/of klas. Met lege filters krijgt de bot alle leerkrachten met hun vak. |
+| `GetLeerkrachtenByVakAsync` | Alle leerkrachten van één vak opvragen via het vak-id. |
+| `GetLeerkrachtByIdAsync` | Eén leerkracht opzoeken op id. |
+| `GetLeerkrachtByNaamAsync` | Een leerkracht identificeren op exacte volledige naam, bijvoorbeeld wanneer een leerkracht zich voorstelt. |
+| `GetLeerkrachtByEmailAsync` | Een leerkracht identificeren op e-mailadres. |
+| `GetAvailableSlotsAsync` | Vrije en bezette tijdsloten opvragen voor een leerkracht op een datum (16:00–20:00 in blokken van 20 minuten). |
+
+De bot toont naam, e-mail, vak, klas, of de leerkracht klastitularis is, lokaal, foto-URL en Teams-link. Voor een fysiek gesprek stelt de bot het lokaal voor; voor een online gesprek de Teams-link.
+
+#### Afspraken (hoofdonderwerp)
+
+| Tool | Wat kan de chatbot hiermee? |
+|------|-----------------------------|
+| `GetAllAppointmentsAsync` | Alle afspraken opvragen. |
+| `GetAppointmentByIdAsync` | Eén afspraak opzoeken op id. |
+| `GetAppointmentsByKindAsync` | Alle afspraken van één kind opvragen. |
+| `GetAppointmentsByOuderAsync` | Alle afspraken van alle kinderen van één ouder opvragen. |
+| `GetAppointmentsByLeerkrachtAsync` | De agenda van één leerkracht opvragen (met kind, klas, ouder, vak, onderwerp, modus en locatie). |
+| `CreateAppointmentAsync` | Een afspraak boeken voor een kind bij een leerkracht, met onderwerp, datum/tijd, modus en locatie. Bij succes geeft de bot de `appointment`-kaart terug. |
+| `UpdateAppointmentAsync` | Een bestaande afspraak gedeeltelijk aanpassen, bijvoorbeeld verplaatsen of een andere leerkracht/kind kiezen. |
+| `CancelAppointmentAsync` | Een afspraak annuleren na expliciete bevestiging. Geeft de `cancelled`-kaart terug; het tijdslot komt opnieuw vrij. |
+
+De API voorkomt dubbele boekingen voor zowel dezelfde ouder als dezelfde leerkracht op hetzelfde tijdstip. Bij een `409 Conflict` toont de bot de `conflict`-kaart en vraagt ze om een ander tijdslot te kiezen.
+
+#### Kinderen (ondersteunend onderwerp)
+
+| Tool | Wat kan de chatbot hiermee? |
+|------|-----------------------------|
+| `GetAllKinderenAsync` | Alle kinderen opvragen. |
+| `GetKinderenByOuderAsync` | De kinderen van één ouder opvragen. |
+| `GetKindByIdAsync` | Eén kind opzoeken op id. |
+| `CreateKindAsync` | Een kind toevoegen aan een ouder met naam, klas en ouder-id. Geeft de `kind`-kaart terug. |
+| `UpdateKindAsync` | Naam, klas of ouder van een bestaand kind aanpassen. |
+| `DeleteKindAsync` | Een kind verwijderen na expliciete bevestiging. De bot waarschuwt dat de afspraken van het kind ook verwijderd worden. |
+
+Kinderen worden niet als zelfstandig gespreksonderwerp gebruikt, maar beheerd binnen de ouderflow en gebruikt om een afspraak aan een kind te koppelen.
+
+#### Vakken (ondersteunend onderwerp)
+
+| Tool | Wat kan de chatbot hiermee? |
+|------|-----------------------------|
+| `GetAllVakkenAsync` | Alle vakken met hun id opvragen. |
+| `GetVakByIdAsync` | Eén vak opzoeken op id. |
+| `GetVakByNaamAsync` | Eén vak opzoeken op exacte naam, bijvoorbeeld `Wiskunde`. |
+
+Vakken worden niet als zelfstandig gespreksonderwerp gebruikt, maar ondersteunen de leerkracht- en afspraakflow: de bot gebruikt het vak-id of de vaknaam om via `GetLeerkrachtenByVakAsync` of `SearchLeerkrachtenAsync` de juiste leerkracht te vinden om te spreken tijdens een oudercontact.
 
 ### Adaptive Cards (5)
 

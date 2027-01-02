@@ -4,7 +4,7 @@ using Domain.Model.Leerkrachten;
 namespace Domain.Model.Afspraken;
 
 /// <summary>
-/// Een oudercontact-afspraak: een gesprek tussen een ouder (via zijn/haar kind) en een leerkracht.
+/// Een afspraak: een gesprek tussen een ouder (via zijn/haar kind) en een leerkracht.
 /// </summary>
 public class Afspraak
 {

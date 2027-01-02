@@ -62,7 +62,7 @@ internal static class AfspraakHelpers
                 $"Deze ouder heeft al een afspraak op {ouderConflict.DatumTijd:dd/MM/yyyy HH:mm} bij {ouderConflict.Leerkracht?.Naam ?? "een leerkracht"}. Kies een ander tijdslot.");
         }
 
-        // Een leerkracht kan op hetzelfde moment ook maar één oudercontact-afspraak hebben.
+        // Een leerkracht kan op hetzelfde moment ook maar één afspraak hebben.
         var leerkrachtAfspraken = await uow.AfspraakRepository.Find(a => a.LeerkrachtId == leerkrachtId);
 
         var leerkrachtConflict = leerkrachtAfspraken.FirstOrDefault(a =>

@@ -1,7 +1,7 @@
 namespace Application.CQRS.Afspraken;
 
 /// <summary>
-/// DTO voor een oudercontact-afspraak tussen een ouder (van een kind) en een leerkracht.
+/// DTO voor een afspraak tussen een ouder (van een kind) en een leerkracht.
 /// </summary>
 public class AfspraakDTO
 {

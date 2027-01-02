@@ -48,7 +48,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "OuderConnect WebAPI",
         Version = "v1",
-        Description = "API voor ouders, kinderen, vakken, leerkrachten en oudercontact-afspraken."
+        Description = "API voor ouders, kinderen, vakken, leerkrachten en afspraken."
     });
 });
 
