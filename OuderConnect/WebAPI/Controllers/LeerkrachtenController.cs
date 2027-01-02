@@ -6,11 +6,15 @@ namespace WebAPI.Controllers;
 
 public class LeerkrachtenController(IMediator mediator) : ApiControllerBase
 {
-    /// <summary>Returns all teachers, optionally filtered by name, subject or class.</summary>
+    /// <summary>Returns all teachers, optionally filtered by name, subject (name or id) or class.</summary>
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] string? naam, [FromQuery] string? vak, [FromQuery] string? klas)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] string? naam,
+        [FromQuery] string? vak,
+        [FromQuery] int? vakId,
+        [FromQuery] string? klas)
     {
-        return Ok(await mediator.Send(new GetAllQuery { Naam = naam, Vak = vak, Klas = klas }));
+        return Ok(await mediator.Send(new GetAllQuery { Naam = naam, Vak = vak, VakId = vakId, Klas = klas }));
     }
 
     /// <summary>Returns one teacher.</summary>

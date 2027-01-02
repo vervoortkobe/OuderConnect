@@ -31,6 +31,12 @@ namespace CardsBot.Core.Models
         [JsonPropertyName("leerkrachtNaam")]
         public string LeerkrachtNaam { get; set; } = string.Empty;
 
+        [JsonPropertyName("vakId")]
+        public int VakId { get; set; }
+
+        [JsonPropertyName("vakNaam")]
+        public string? VakNaam { get; set; }
+
         [JsonPropertyName("onderwerp")]
         public string Onderwerp { get; set; } = string.Empty;
 

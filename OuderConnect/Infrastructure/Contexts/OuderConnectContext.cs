@@ -2,6 +2,7 @@ using Domain.Model.Afspraken;
 using Domain.Model.Kinderen;
 using Domain.Model.Leerkrachten;
 using Domain.Model.Ouders;
+using Domain.Model.Vakken;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Contexts;
@@ -13,6 +14,8 @@ public class OuderConnectContext : DbContext
     public DbSet<Kind> Kinderen => Set<Kind>();
 
     public DbSet<Leerkracht> Leerkrachten => Set<Leerkracht>();
+
+    public DbSet<Vak> Vakken => Set<Vak>();
 
     public DbSet<Afspraak> Afspraken => Set<Afspraak>();
 

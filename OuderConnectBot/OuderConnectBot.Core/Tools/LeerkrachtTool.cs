@@ -37,6 +37,21 @@ namespace CardsBot.Core.Tools
             }
         }
 
+        [Description("Gets all teachers who teach a subject by subject id from the API. Use GetAllVakkenAsync first to find the subject id. Returns teacher id, name, e-mail, subject, class, homeroom teacher flag, classroom, photo URL and Teams link.")]
+        public async Task<List<LeerkrachtModel>> GetLeerkrachtenByVakAsync(
+            [Description("The id of the subject")] int vakId)
+        {
+            try
+            {
+                var result = await HttpClient.GetFromJsonAsync<List<LeerkrachtModel>>($"leerkrachten?vakId={vakId}");
+                return result ?? new List<LeerkrachtModel>();
+            }
+            catch (HttpRequestException)
+            {
+                return new List<LeerkrachtModel>();
+            }
+        }
+
         [Description("Gets one teacher by its id from the API.")]
         public async Task<LeerkrachtModel?> GetLeerkrachtByIdAsync(
             [Description("The id of the teacher")] int id)

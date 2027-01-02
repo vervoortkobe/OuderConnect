@@ -13,6 +13,9 @@ namespace CardsBot.Core.Models
         [JsonPropertyName("email")]
         public string Email { get; set; } = string.Empty;
 
+        [JsonPropertyName("vakId")]
+        public int VakId { get; set; }
+
         [JsonPropertyName("vak")]
         public string Vak { get; set; } = string.Empty;
 

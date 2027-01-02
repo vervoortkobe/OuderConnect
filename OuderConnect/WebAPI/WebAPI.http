@@ -23,12 +23,24 @@ Content-Type: application/json
 GET {{WebAPI_HostAddress}}/api/ouders/by-email?email=kobe@example.com
 Accept: application/json
 
+### Alle vakken
+GET {{WebAPI_HostAddress}}/api/vakken
+Accept: application/json
+
+### Vak opzoeken op naam
+GET {{WebAPI_HostAddress}}/api/vakken/by-naam?naam=Wiskunde
+Accept: application/json
+
 ### Alle leerkrachten
 GET {{WebAPI_HostAddress}}/api/leerkrachten
 Accept: application/json
 
 ### Leerkrachten zoeken op vak en klas
 GET {{WebAPI_HostAddress}}/api/leerkrachten?vak=Wiskunde&klas=3A
+Accept: application/json
+
+### Leerkrachten van één vak (vak-id 1 = Wiskunde)
+GET {{WebAPI_HostAddress}}/api/leerkrachten?vakId=1
 Accept: application/json
 
 ### Leerkracht opzoeken op naam

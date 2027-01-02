@@ -8,6 +8,8 @@ public class LeerkrachtDTO
 
     public string Email { get; set; } = string.Empty;
 
+    public int VakId { get; set; }
+
     public string Vak { get; set; } = string.Empty;
 
     public string Klas { get; set; } = string.Empty;

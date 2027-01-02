@@ -23,6 +23,10 @@ public class AfspraakDTO
 
     public string LeerkrachtNaam { get; set; } = string.Empty;
 
+    public int VakId { get; set; }
+
+    public string? VakNaam { get; set; }
+
     public string Onderwerp { get; set; } = string.Empty;
 
     public DateTime DatumTijd { get; set; }

@@ -10,6 +10,8 @@ public class GetAllQuery : IRequest<IEnumerable<LeerkrachtDTO>>
 
     public string? Vak { get; init; }
 
+    public int? VakId { get; init; }
+
     public string? Klas { get; init; }
 }
 
@@ -24,7 +26,9 @@ public class GetAllQueryHandler(IUnitOfWork uow, IMapper mapper) : IRequestHandl
         var leerkrachten = (await uow.LeerkrachtRepository.GetAll())
             .Where(l =>
                 (string.IsNullOrWhiteSpace(naam) || l.Naam.Contains(naam, StringComparison.OrdinalIgnoreCase)) &&
-                (string.IsNullOrWhiteSpace(vak) || l.Vak.Contains(vak, StringComparison.OrdinalIgnoreCase)) &&
+                (string.IsNullOrWhiteSpace(vak) ||
+                    (l.Vak != null && l.Vak.Naam.Contains(vak, StringComparison.OrdinalIgnoreCase))) &&
+                (!request.VakId.HasValue || l.VakId == request.VakId.Value) &&
                 (string.IsNullOrWhiteSpace(klas) || l.Klas.Contains(klas, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(l => l.Naam);
 

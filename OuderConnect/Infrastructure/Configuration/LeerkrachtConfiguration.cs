@@ -21,10 +21,6 @@ public class LeerkrachtConfiguration : IEntityTypeConfiguration<Leerkracht>
         builder.HasIndex(l => l.Email)
             .IsUnique();
 
-        builder.Property(l => l.Vak)
-            .IsRequired()
-            .HasMaxLength(100);
-
         builder.Property(l => l.Klas)
             .IsRequired()
             .HasMaxLength(10);
@@ -46,6 +42,8 @@ public class LeerkrachtConfiguration : IEntityTypeConfiguration<Leerkracht>
             .HasForeignKey(a => a.LeerkrachtId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // De relatie Leerkracht -> Vak (en de delete-rule) wordt in VakConfiguration geconfigureerd.
+
         // Startcatalogus van leerkrachten (demo-data voor het schoolproject).
         builder.HasData(
             new Leerkracht
@@ -53,7 +51,7 @@ public class LeerkrachtConfiguration : IEntityTypeConfiguration<Leerkracht>
                 Id = 1,
                 Naam = "Mevrouw Janssens",
                 Email = "mevrouw.janssens@ouderconnect.be",
-                Vak = "Wiskunde",
+                VakId = 1,
                 Klas = "3A",
                 IsKlastitularis = true,
                 Lokaal = "A201",
@@ -65,7 +63,7 @@ public class LeerkrachtConfiguration : IEntityTypeConfiguration<Leerkracht>
                 Id = 2,
                 Naam = "Meneer Peeters",
                 Email = "meneer.peeters@ouderconnect.be",
-                Vak = "Nederlands",
+                VakId = 2,
                 Klas = "3B",
                 IsKlastitularis = true,
                 Lokaal = "B104",
@@ -77,7 +75,7 @@ public class LeerkrachtConfiguration : IEntityTypeConfiguration<Leerkracht>
                 Id = 3,
                 Naam = "Mevrouw De Smet",
                 Email = "mevrouw.desmet@ouderconnect.be",
-                Vak = "Engels",
+                VakId = 3,
                 Klas = "4A",
                 IsKlastitularis = true,
                 Lokaal = "B112",
@@ -89,7 +87,7 @@ public class LeerkrachtConfiguration : IEntityTypeConfiguration<Leerkracht>
                 Id = 4,
                 Naam = "Meneer Maes",
                 Email = "meneer.maes@ouderconnect.be",
-                Vak = "Frans",
+                VakId = 4,
                 Klas = "4B",
                 IsKlastitularis = true,
                 Lokaal = "B115",
@@ -101,7 +99,7 @@ public class LeerkrachtConfiguration : IEntityTypeConfiguration<Leerkracht>
                 Id = 5,
                 Naam = "Mevrouw Vermeulen",
                 Email = "mevrouw.vermeulen@ouderconnect.be",
-                Vak = "Biologie",
+                VakId = 5,
                 Klas = "5A",
                 IsKlastitularis = true,
                 Lokaal = "C203",
@@ -113,7 +111,7 @@ public class LeerkrachtConfiguration : IEntityTypeConfiguration<Leerkracht>
                 Id = 6,
                 Naam = "Meneer Claes",
                 Email = "meneer.claes@ouderconnect.be",
-                Vak = "Geschiedenis",
+                VakId = 6,
                 Klas = "5B",
                 IsKlastitularis = true,
                 Lokaal = "C105",
@@ -125,7 +123,7 @@ public class LeerkrachtConfiguration : IEntityTypeConfiguration<Leerkracht>
                 Id = 7,
                 Naam = "Mevrouw Wouters",
                 Email = "mevrouw.wouters@ouderconnect.be",
-                Vak = "Aardrijkskunde",
+                VakId = 7,
                 Klas = "6A",
                 IsKlastitularis = true,
                 Lokaal = "C108",
@@ -137,7 +135,7 @@ public class LeerkrachtConfiguration : IEntityTypeConfiguration<Leerkracht>
                 Id = 8,
                 Naam = "Meneer Goossens",
                 Email = "meneer.goossens@ouderconnect.be",
-                Vak = "Informatica",
+                VakId = 8,
                 Klas = "6B",
                 IsKlastitularis = true,
                 Lokaal = "D301",

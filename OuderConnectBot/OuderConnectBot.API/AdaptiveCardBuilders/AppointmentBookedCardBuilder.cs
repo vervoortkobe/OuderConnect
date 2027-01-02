@@ -79,12 +79,21 @@ namespace CardsBot.API.AdaptiveCardBuilders
                 var facts = new List<object>
                 {
                     new { title = "Afspraak-id:", value = appointment.Id.ToString() },
-                    new { title = "Leerkracht:", value = appointment.LeerkrachtNaam },
+                    new { title = "Leerkracht:", value = appointment.LeerkrachtNaam }
+                };
+
+                if (!string.IsNullOrWhiteSpace(appointment.VakNaam))
+                {
+                    facts.Add(new { title = "Vak:", value = appointment.VakNaam });
+                }
+
+                facts.AddRange(new object[]
+                {
                     new { title = "Onderwerp:", value = appointment.Onderwerp },
                     new { title = "Datum en tijd:", value = datumTekst },
                     new { title = "Type gesprek:", value = appointment.Modus },
                     new { title = "Locatie:", value = appointment.Locatie }
-                };
+                });
 
                 if (!string.IsNullOrWhiteSpace(appointment.KindNaam))
                 {

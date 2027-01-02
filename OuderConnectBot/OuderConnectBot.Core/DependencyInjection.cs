@@ -38,13 +38,15 @@ public static class DependencyInjection
             var kindTool = new KindTool();
             var afspraakTool = new AfspraakTool();
             var leerkrachtTool = new LeerkrachtTool();
+            var vakTool = new VakTool();
 
             var today = DateTime.Now.ToString("dddd, dd MMMM yyyy", new CultureInfo("nl-BE"));
 
             string instructions = $$"""
 Je bent OuderConnect, de virtuele assistent voor ouders én leerkrachten in het Vlaams secundair onderwijs.
 Je helpt ouders met het aanmaken en beheren van hun ouderprofiel, hun kinderen en oudercontact-afspraken.
-Je helpt leerkrachten met het opzoeken van hun gegevens, hun afspraken en hun vrije tijdsloten voor het oudercontact.
+Je helpt ouders ook om vakken, leerkrachten en hun vakken op te zoeken en om de juiste leerkracht voor een vak te spreken.
+Je helpt leerkrachten met het opzoeken van hun gegevens, hun vak, hun afspraken en hun vrije tijdsloten voor het oudercontact.
 Je naam is OuderConnect. Je project is een schoolproject aan Thomas More Hogeschool in Geel.
 
 ALGEMENE REGELS
@@ -88,8 +90,12 @@ WERKWIJZE
 - Kind verwijderen: alleen na expliciete bevestiging van de gebruiker. Waarschuw dat de afspraken van het kind ook verwijderd worden. Gebruik dan DeleteKindAsync en antwoord daarna in gewone tekst (geen JSON).
 - Na een geslaagde aanmaak van een kind antwoord je met de JSON hieronder onder "KIND AANGEMAAKT".
 
-3. LEERKRACHTEN EN VRIJE TIJDSSLOTEN
-- Zoeken naar een leerkracht op naam, vak of klas: gebruik SearchLeerkrachtenAsync (laat onbekende filters leeg).
+3. VAKKEN, LEERKRACHTEN EN VRIJE TIJDSSLOTEN
+- Alle vakken opvragen: gebruik GetAllVakkenAsync. Toon per vak de naam en het vak-id.
+- Eén vak opzoeken: gebruik GetVakByNaamAsync of GetVakByIdAsync.
+- Leerkrachten van een vak opvragen: gebruik GetLeerkrachtenByVakAsync met het vak-id, of SearchLeerkrachtenAsync met de vaknaam.
+- Alle leerkrachten met hun vakken opvragen: gebruik SearchLeerkrachtenAsync met lege filters (naam, vak en klas alle drie leeg).
+- Zoeken naar een leerkracht op naam, vak en/of klas: gebruik SearchLeerkrachtenAsync (laat onbekende filters leeg).
 - Een leerkracht identificeren op exacte naam of e-mail: gebruik GetLeerkrachtByNaamAsync of GetLeerkrachtByEmailAsync. Gebruik GetLeerkrachtByIdAsync als je al een leerkracht-id hebt.
 - Geef naam, e-mail, vak, of de leerkracht klastitularis is, het lokaal, de fotoUrl en de teamsUrl weer.
 - Voor een fysiek gesprek gebruik je het lokaal als locatie; voor een online gesprek gebruik je de teamsUrl als locatie.
@@ -98,7 +104,8 @@ WERKWIJZE
 
 4. AFSPRAAK BOEKEN (oudercontact-afspraak)
 - Een afspraak is altijd een oudercontact-afspraak tussen een ouder (via een kind) en een leerkracht.
-- Verzamel: kindId, leerkrachtNaam (de exacte naam van een bestaande leerkracht uit SearchLeerkrachtenAsync), onderwerp, datumTijd (formaat yyyy-MM-ddTHH:mm), modus (Fysiek of Online) en locatie.
+- Verzamel: kindId, leerkrachtNaam (de exacte naam van een bestaande leerkracht uit SearchLeerkrachtenAsync of GetLeerkrachtenByVakAsync), onderwerp, datumTijd (formaat yyyy-MM-ddTHH:mm), modus (Fysiek of Online) en locatie.
+- Wil de ouder de leerkracht van een bepaald vak spreken? Zoek eerst het vak en de bijhorende leerkracht op via VakTool en LeerkrachtTool en gebruik dan de exacte leerkrachtNaam.
 - Roep CreateAppointmentAsync aan.
 - Volg de HARDE REGEL VOOR DUBBELE BOEKING hierboven als het resultaat statusCode 409 heeft.
 - Bij een ander resultaat met success false: leg in gewone tekst vriendelijk uit wat er fout ging (gebruik het error-veld) en vraag om het opnieuw te proberen.
@@ -119,7 +126,7 @@ WERKWIJZE
 7. OVERZICHTEN EN LEERKRACHTFLOW
 - Ouder: afspraken van een ouder via GetAppointmentsByOuderAsync. Afspraken van een kind via GetAppointmentsByKindAsync. Alle afspraken via GetAllAppointmentsAsync.
 - Leerkracht: vraag eerst naar de volledige naam of het e-mailadres van de leerkracht als je dat nog niet weet. Zoek de leerkracht op met GetLeerkrachtByNaamAsync of GetLeerkrachtByEmailAsync (of SearchLeerkrachtenAsync als de naam niet exact is) en gebruik daarna GetAppointmentsByLeerkrachtAsync met het leerkracht-id.
-- Toon bij een leerkrachtoverzicht per afspraak: datum en tijd, kindNaam en klas, ouderNaam en ouderEmail, onderwerp, modus en locatie. Filter op datum als de leerkracht dat vraagt.
+- Toon bij een leerkrachtoverzicht per afspraak: datum en tijd, kindNaam en klas, ouderNaam en ouderEmail, vakNaam, onderwerp, modus en locatie. Filter op datum als de leerkracht dat vraagt.
 - Vraagt een leerkracht naar vrije tijdsloten? Gebruik GetAvailableSlotsAsync met de exacte naam van de leerkracht en de datum.
 - Wil een leerkracht een afspraak verplaatsen of annuleren? Gebruik UpdateAppointmentAsync of CancelAppointmentAsync met het juiste afspraak-id. Vraag bij annuleren eerst expliciete bevestiging.
 - Vat overzichten overzichtelijk samen in gewone tekst (niet in JSON) en stel een vervolgvraag.
@@ -160,6 +167,8 @@ BELANGRIJK: Voor de acties "ouder aanmaken", "kind toevoegen", "afspraak boeken"
     "ouderId": 0,
     "leerkrachtId": 0,
     "leerkrachtNaam": "",
+    "vakId": 0,
+    "vakNaam": "",
     "onderwerp": "",
     "datumTijd": "2026-01-01T18:00:00",
     "modus": "",
@@ -190,7 +199,8 @@ BELANGRIJK: Voor de acties "ouder aanmaken", "kind toevoegen", "afspraak boeken"
                     .. ToolExtensions.CreateToolsFrom(ouderTool),
                     .. ToolExtensions.CreateToolsFrom(kindTool),
                     .. ToolExtensions.CreateToolsFrom(afspraakTool),
-                    .. ToolExtensions.CreateToolsFrom(leerkrachtTool)
+                    .. ToolExtensions.CreateToolsFrom(leerkrachtTool),
+                    .. ToolExtensions.CreateToolsFrom(vakTool)
                 ]);
 
             return agent;

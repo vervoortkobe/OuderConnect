@@ -12,15 +12,31 @@ public class LeerkrachtRepository : GenericRepository<Leerkracht>, ILeerkrachtRe
     {
     }
 
+    public override async Task<IEnumerable<Leerkracht>> GetAll()
+    {
+        return await Context.Leerkrachten
+            .Include(l => l.Vak)
+            .ToListAsync();
+    }
+
+    public override async Task<Leerkracht?> GetById(int id)
+    {
+        return await Context.Leerkrachten
+            .Include(l => l.Vak)
+            .FirstOrDefaultAsync(l => l.Id == id);
+    }
+
     public async Task<Leerkracht?> GetByEmail(string email)
     {
         return await Context.Leerkrachten
+            .Include(l => l.Vak)
             .FirstOrDefaultAsync(l => l.Email.ToLower() == email.ToLower());
     }
 
     public async Task<Leerkracht?> GetByName(string naam)
     {
         return await Context.Leerkrachten
+            .Include(l => l.Vak)
             .FirstOrDefaultAsync(l => l.Naam.ToLower() == naam.ToLower());
     }
 }
