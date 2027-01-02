@@ -1,7 +1,11 @@
-using Domain.Model.Kinds;
+using Domain.Model.Kinderen;
+using Domain.Model.Leerkrachten;
 
 namespace Domain.Model.Afspraken;
 
+/// <summary>
+/// Een oudercontact-afspraak: een gesprek tussen een ouder (via zijn/haar kind) en een leerkracht.
+/// </summary>
 public class Afspraak
 {
     public int Id { get; set; }
@@ -10,7 +14,9 @@ public class Afspraak
 
     public Kind Kind { get; set; } = null!;
 
-    public string LeerkrachtNaam { get; set; } = string.Empty;
+    public int LeerkrachtId { get; set; }
+
+    public Leerkracht Leerkracht { get; set; } = null!;
 
     public string Onderwerp { get; set; } = string.Empty;
 

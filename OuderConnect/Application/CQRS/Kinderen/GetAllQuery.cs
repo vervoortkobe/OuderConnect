@@ -2,7 +2,7 @@ using Application.Interfaces;
 using AutoMapper;
 using MediatR;
 
-namespace Application.CQRS.Kinds;
+namespace Application.CQRS.Kinderen;
 
 public class GetAllQuery : IRequest<IEnumerable<KindDTO>>
 {

@@ -1,4 +1,4 @@
-using Domain.Model.Kinds;
+using Domain.Model.Kinderen;
 
 namespace Domain.Model.Ouders;
 
@@ -14,5 +14,5 @@ public class Ouder
 
     public string Voorkeur { get; set; } = string.Empty; // "Fysiek" or "Online"
 
-    public ICollection<Kind> Kinds { get; set; } = new List<Kind>();
+    public ICollection<Kind> Kinderen { get; set; } = new List<Kind>();
 }

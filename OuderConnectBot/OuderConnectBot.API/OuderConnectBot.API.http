@@ -17,3 +17,12 @@ Content-Type: application/json
   "sessionId": "demo-sessie-1",
   "message": "Maak een ouderprofiel aan: naam Kobe Vervoort, e-mail kobe@example.com, telefoonnummer 0470123456, voorkeur Fysiek."
 }
+
+### Leerkrachtflow via chat
+POST {{OuderConnectBot.API_HostAddress}}/api/chat
+Content-Type: application/json
+
+{
+  "sessionId": "demo-leerkracht-1",
+  "message": "Ik ben leerkracht Mevrouw Janssens. Welke afspraken heb ik op 10 februari 2027?"
+}

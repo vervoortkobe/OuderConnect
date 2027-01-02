@@ -1,5 +1,6 @@
 using Domain.Model.Afspraken;
-using Domain.Model.Kinds;
+using Domain.Model.Kinderen;
+using Domain.Model.Leerkrachten;
 using Domain.Model.Ouders;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,9 @@ public class OuderConnectContext : DbContext
 {
     public DbSet<Ouder> Ouders => Set<Ouder>();
 
-    public DbSet<Kind> Kinds => Set<Kind>();
+    public DbSet<Kind> Kinderen => Set<Kind>();
+
+    public DbSet<Leerkracht> Leerkrachten => Set<Leerkracht>();
 
     public DbSet<Afspraak> Afspraken => Set<Afspraak>();
 

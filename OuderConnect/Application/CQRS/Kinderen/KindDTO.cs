@@ -1,4 +1,4 @@
-namespace Application.CQRS.Kinds;
+namespace Application.CQRS.Kinderen;
 
 public class KindDTO
 {

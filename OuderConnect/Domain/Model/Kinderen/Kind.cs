@@ -1,7 +1,7 @@
 using Domain.Model.Afspraken;
 using Domain.Model.Ouders;
 
-namespace Domain.Model.Kinds;
+namespace Domain.Model.Kinderen;
 
 public class Kind
 {

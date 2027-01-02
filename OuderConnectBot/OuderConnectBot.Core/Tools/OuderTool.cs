@@ -67,5 +67,30 @@ namespace CardsBot.Core.Tools
 
             return await ToResultAsync<OuderModel>(response);
         }
+
+        [Description("Deletes a parent profile via the API. This also deletes all of the parent's children and their appointments. Only use after explicit confirmation from the user.")]
+        public async Task<ToolResult<OuderModel>> DeleteOuderAsync(
+            [Description("The id of the parent to delete")] int id)
+        {
+            var existing = await GetOuderByIdAsync(id);
+            var response = await HttpClient.DeleteAsync($"ouders/{id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                return new ToolResult<OuderModel>
+                {
+                    Success = true,
+                    StatusCode = (int)response.StatusCode,
+                    Data = existing
+                };
+            }
+
+            return new ToolResult<OuderModel>
+            {
+                Success = false,
+                StatusCode = (int)response.StatusCode,
+                Error = await ReadErrorAsync(response)
+            };
+        }
     }
 }

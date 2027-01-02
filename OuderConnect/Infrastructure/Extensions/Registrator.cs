@@ -28,6 +28,7 @@ public static class Registrator
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IOuderRepository, OuderRepository>();
         services.AddScoped<IKindRepository, KindRepository>();
+        services.AddScoped<ILeerkrachtRepository, LeerkrachtRepository>();
         services.AddScoped<IAfspraakRepository, AfspraakRepository>();
         return services;
     }

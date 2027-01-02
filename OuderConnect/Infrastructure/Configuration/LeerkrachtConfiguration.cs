@@ -1,18 +1,58 @@
-using CardsBot.Core.Models;
+using Domain.Model.Leerkrachten;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace CardsBot.Core.Data
+namespace Infrastructure.Configuration;
+
+public class LeerkrachtConfiguration : IEntityTypeConfiguration<Leerkracht>
 {
-    /// <summary>
-    /// Demo-catalogus van leerkrachten voor het zoeken op naam, vak of klas.
-    /// De afspraken zelf worden in de database (via de WebAPI) opgeslagen.
-    /// </summary>
-    public static class LeerkrachtCatalog
+    public void Configure(EntityTypeBuilder<Leerkracht> builder)
     {
-        public static readonly List<LeerkrachtModel> Leerkrachten = new()
-        {
-            new LeerkrachtModel
+        builder.HasKey(l => l.Id);
+
+        builder.Property(l => l.Naam)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        builder.Property(l => l.Email)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        builder.HasIndex(l => l.Email)
+            .IsUnique();
+
+        builder.Property(l => l.Vak)
+            .IsRequired()
+            .HasMaxLength(100);
+
+        builder.Property(l => l.Klas)
+            .IsRequired()
+            .HasMaxLength(10);
+
+        builder.Property(l => l.Lokaal)
+            .IsRequired()
+            .HasMaxLength(20);
+
+        builder.Property(l => l.FotoUrl)
+            .IsRequired()
+            .HasMaxLength(500);
+
+        builder.Property(l => l.TeamsUrl)
+            .IsRequired()
+            .HasMaxLength(500);
+
+        builder.HasMany(l => l.Afspraken)
+            .WithOne(a => a.Leerkracht)
+            .HasForeignKey(a => a.LeerkrachtId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Startcatalogus van leerkrachten (demo-data voor het schoolproject).
+        builder.HasData(
+            new Leerkracht
             {
+                Id = 1,
                 Naam = "Mevrouw Janssens",
+                Email = "mevrouw.janssens@ouderconnect.be",
                 Vak = "Wiskunde",
                 Klas = "3A",
                 IsKlastitularis = true,
@@ -20,9 +60,11 @@ namespace CardsBot.Core.Data
                 FotoUrl = "https://cdn-icons-png.flaticon.com/512/4140/4140048.png",
                 TeamsUrl = "https://teams.microsoft.com/l/meetup-join/ouderconnect-demo-wiskunde"
             },
-            new LeerkrachtModel
+            new Leerkracht
             {
+                Id = 2,
                 Naam = "Meneer Peeters",
+                Email = "meneer.peeters@ouderconnect.be",
                 Vak = "Nederlands",
                 Klas = "3B",
                 IsKlastitularis = true,
@@ -30,9 +72,11 @@ namespace CardsBot.Core.Data
                 FotoUrl = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
                 TeamsUrl = "https://teams.microsoft.com/l/meetup-join/ouderconnect-demo-nederlands"
             },
-            new LeerkrachtModel
+            new Leerkracht
             {
+                Id = 3,
                 Naam = "Mevrouw De Smet",
+                Email = "mevrouw.desmet@ouderconnect.be",
                 Vak = "Engels",
                 Klas = "4A",
                 IsKlastitularis = true,
@@ -40,9 +84,11 @@ namespace CardsBot.Core.Data
                 FotoUrl = "https://cdn-icons-png.flaticon.com/512/4140/4140048.png",
                 TeamsUrl = "https://teams.microsoft.com/l/meetup-join/ouderconnect-demo-engels"
             },
-            new LeerkrachtModel
+            new Leerkracht
             {
+                Id = 4,
                 Naam = "Meneer Maes",
+                Email = "meneer.maes@ouderconnect.be",
                 Vak = "Frans",
                 Klas = "4B",
                 IsKlastitularis = true,
@@ -50,9 +96,11 @@ namespace CardsBot.Core.Data
                 FotoUrl = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
                 TeamsUrl = "https://teams.microsoft.com/l/meetup-join/ouderconnect-demo-frans"
             },
-            new LeerkrachtModel
+            new Leerkracht
             {
+                Id = 5,
                 Naam = "Mevrouw Vermeulen",
+                Email = "mevrouw.vermeulen@ouderconnect.be",
                 Vak = "Biologie",
                 Klas = "5A",
                 IsKlastitularis = true,
@@ -60,9 +108,11 @@ namespace CardsBot.Core.Data
                 FotoUrl = "https://cdn-icons-png.flaticon.com/512/4140/4140048.png",
                 TeamsUrl = "https://teams.microsoft.com/l/meetup-join/ouderconnect-demo-biologie"
             },
-            new LeerkrachtModel
+            new Leerkracht
             {
+                Id = 6,
                 Naam = "Meneer Claes",
+                Email = "meneer.claes@ouderconnect.be",
                 Vak = "Geschiedenis",
                 Klas = "5B",
                 IsKlastitularis = true,
@@ -70,9 +120,11 @@ namespace CardsBot.Core.Data
                 FotoUrl = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
                 TeamsUrl = "https://teams.microsoft.com/l/meetup-join/ouderconnect-demo-geschiedenis"
             },
-            new LeerkrachtModel
+            new Leerkracht
             {
+                Id = 7,
                 Naam = "Mevrouw Wouters",
+                Email = "mevrouw.wouters@ouderconnect.be",
                 Vak = "Aardrijkskunde",
                 Klas = "6A",
                 IsKlastitularis = true,
@@ -80,9 +132,11 @@ namespace CardsBot.Core.Data
                 FotoUrl = "https://cdn-icons-png.flaticon.com/512/4140/4140048.png",
                 TeamsUrl = "https://teams.microsoft.com/l/meetup-join/ouderconnect-demo-aardrijkskunde"
             },
-            new LeerkrachtModel
+            new Leerkracht
             {
+                Id = 8,
                 Naam = "Meneer Goossens",
+                Email = "meneer.goossens@ouderconnect.be",
                 Vak = "Informatica",
                 Klas = "6B",
                 IsKlastitularis = true,
@@ -90,6 +144,6 @@ namespace CardsBot.Core.Data
                 FotoUrl = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
                 TeamsUrl = "https://teams.microsoft.com/l/meetup-join/ouderconnect-demo-informatica"
             }
-        };
+        );
     }
 }

@@ -1,10 +1,25 @@
 namespace Application.CQRS.Afspraken;
 
+/// <summary>
+/// DTO voor een oudercontact-afspraak tussen een ouder (van een kind) en een leerkracht.
+/// </summary>
 public class AfspraakDTO
 {
     public int Id { get; set; }
 
     public int KindId { get; set; }
+
+    public string? KindNaam { get; set; }
+
+    public string? Klas { get; set; }
+
+    public int OuderId { get; set; }
+
+    public string? OuderNaam { get; set; }
+
+    public string? OuderEmail { get; set; }
+
+    public int LeerkrachtId { get; set; }
 
     public string LeerkrachtNaam { get; set; } = string.Empty;
 

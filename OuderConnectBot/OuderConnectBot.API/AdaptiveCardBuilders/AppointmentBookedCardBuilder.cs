@@ -76,6 +76,33 @@ namespace CardsBot.API.AdaptiveCardBuilders
                     ? "Onbekend"
                     : Capitalize(appointment.DatumTijd.ToString("dddd dd MMMM yyyy 'om' HH:mm", new CultureInfo("nl-BE")));
 
+                var facts = new List<object>
+                {
+                    new { title = "Afspraak-id:", value = appointment.Id.ToString() },
+                    new { title = "Leerkracht:", value = appointment.LeerkrachtNaam },
+                    new { title = "Onderwerp:", value = appointment.Onderwerp },
+                    new { title = "Datum en tijd:", value = datumTekst },
+                    new { title = "Type gesprek:", value = appointment.Modus },
+                    new { title = "Locatie:", value = appointment.Locatie }
+                };
+
+                if (!string.IsNullOrWhiteSpace(appointment.KindNaam))
+                {
+                    var kindValue = string.IsNullOrWhiteSpace(appointment.Klas)
+                        ? appointment.KindNaam
+                        : $"{appointment.KindNaam} ({appointment.Klas})";
+                    facts.Add(new { title = "Kind:", value = kindValue });
+                }
+                else
+                {
+                    facts.Add(new { title = "Kind-id:", value = appointment.KindId.ToString() });
+                }
+
+                if (!string.IsNullOrWhiteSpace(appointment.OuderNaam))
+                {
+                    facts.Add(new { title = "Ouder:", value = appointment.OuderNaam });
+                }
+
                 body.Add(new
                 {
                     type = "Container",
@@ -94,16 +121,7 @@ namespace CardsBot.API.AdaptiveCardBuilders
                         new
                         {
                             type = "FactSet",
-                            facts = new object[]
-                            {
-                                new { title = "Afspraak-id:", value = appointment.Id.ToString() },
-                                new { title = "Leerkracht:", value = appointment.LeerkrachtNaam },
-                                new { title = "Onderwerp:", value = appointment.Onderwerp },
-                                new { title = "Datum en tijd:", value = datumTekst },
-                                new { title = "Type gesprek:", value = appointment.Modus },
-                                new { title = "Locatie:", value = appointment.Locatie },
-                                new { title = "Kind-id:", value = appointment.KindId.ToString() }
-                            }
+                            facts = facts.ToArray()
                         }
                     }
                 });

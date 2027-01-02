@@ -3,7 +3,7 @@ using Application.Interfaces;
 using FluentValidation;
 using MediatR;
 
-namespace Application.CQRS.Kinds;
+namespace Application.CQRS.Kinderen;
 
 public class DeleteCommand : IRequest<bool>
 {

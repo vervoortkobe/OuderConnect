@@ -24,6 +24,11 @@ public class UpdateCommandValidator : AbstractValidator<UpdateCommand>
             .NotNull()
             .WithMessage("Afspraak mag niet leeg zijn.");
 
+        RuleFor(x => x.Afspraak.LeerkrachtId)
+            .GreaterThan(0)
+            .WithMessage("LeerkrachtId moet een geldige leerkracht-id zijn.")
+            .When(x => x.Afspraak?.LeerkrachtId.HasValue == true);
+
         RuleFor(x => x.Afspraak.LeerkrachtNaam)
             .MaximumLength(100)
             .WithMessage("LeerkrachtNaam mag maximaal 100 tekens bevatten.")
@@ -66,29 +71,36 @@ public class UpdateCommandHandler(IUnitOfWork uow, IMapper mapper) : IRequestHan
             afspraak.Modus = update.Modus;
         }
 
-        if (update.LeerkrachtNaam != null)
-            afspraak.LeerkrachtNaam = update.LeerkrachtNaam.Trim();
         if (update.Onderwerp != null)
             afspraak.Onderwerp = update.Onderwerp.Trim();
         if (update.Locatie != null)
             afspraak.Locatie = update.Locatie.Trim();
+
+        if ((update.LeerkrachtId.HasValue && update.LeerkrachtId.Value > 0) ||
+            !string.IsNullOrWhiteSpace(update.LeerkrachtNaam))
+        {
+            var leerkracht = await AfspraakHelpers.ResolveLeerkrachtAsync(
+                uow, update.LeerkrachtId, update.LeerkrachtNaam);
+            afspraak.LeerkrachtId = leerkracht.Id;
+            afspraak.Leerkracht = leerkracht;
+        }
+
         if (update.DatumTijd.HasValue)
             afspraak.DatumTijd = AfspraakHelpers.NormalizeDatumTijd(update.DatumTijd.Value);
 
-        var kindId = afspraak.KindId;
         if (update.KindId.HasValue && update.KindId.Value != afspraak.KindId)
         {
-            _ = await uow.KindRepository.GetById(update.KindId.Value)
+            var newKind = await uow.KindRepository.GetById(update.KindId.Value)
                 ?? throw new RelationNotFoundException($"Kind with id {update.KindId.Value} was not found.");
-            afspraak.KindId = update.KindId.Value;
-            kindId = update.KindId.Value;
+            afspraak.KindId = newKind.Id;
+            afspraak.Kind = newKind;
         }
 
-        var kind = await uow.KindRepository.GetById(kindId)
-            ?? throw new RelationNotFoundException($"Kind with id {kindId} was not found.");
+        var kind = afspraak.Kind ?? await uow.KindRepository.GetById(afspraak.KindId)
+            ?? throw new RelationNotFoundException($"Kind with id {afspraak.KindId} was not found.");
 
         await AfspraakHelpers.EnsureNoDoubleBookingAsync(
-            uow, kind.OuderId, afspraak.DatumTijd, afspraak.Id, cancellationToken);
+            uow, kind.OuderId, afspraak.LeerkrachtId, afspraak.DatumTijd, afspraak.Id, cancellationToken);
 
         await uow.AfspraakRepository.Update(afspraak);
         await uow.SaveChangesAsync(cancellationToken);

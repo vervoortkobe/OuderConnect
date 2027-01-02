@@ -23,8 +23,24 @@ Content-Type: application/json
 GET {{WebAPI_HostAddress}}/api/ouders/by-email?email=kobe@example.com
 Accept: application/json
 
+### Alle leerkrachten
+GET {{WebAPI_HostAddress}}/api/leerkrachten
+Accept: application/json
+
+### Leerkrachten zoeken op vak en klas
+GET {{WebAPI_HostAddress}}/api/leerkrachten?vak=Wiskunde&klas=3A
+Accept: application/json
+
+### Leerkracht opzoeken op naam
+GET {{WebAPI_HostAddress}}/api/leerkrachten/by-naam?naam=Mevrouw%20Janssens
+Accept: application/json
+
+### Leerkracht opzoeken op e-mail
+GET {{WebAPI_HostAddress}}/api/leerkrachten/by-email?email=mevrouw.janssens@ouderconnect.be
+Accept: application/json
+
 ### Kind aanmaken
-POST {{WebAPI_HostAddress}}/api/kinds
+POST {{WebAPI_HostAddress}}/api/kinderen
 Content-Type: application/json
 
 {
@@ -34,10 +50,10 @@ Content-Type: application/json
 }
 
 ### Kinderen van ouder
-GET {{WebAPI_HostAddress}}/api/kinds/ouder/1
+GET {{WebAPI_HostAddress}}/api/kinderen/ouder/1
 Accept: application/json
 
-### Afspraak aanmaken
+### Afspraak (oudercontact-afspraak) aanmaken
 POST {{WebAPI_HostAddress}}/api/afspraken
 Content-Type: application/json
 
@@ -52,6 +68,10 @@ Content-Type: application/json
 
 ### Afspraken van ouder
 GET {{WebAPI_HostAddress}}/api/afspraken/ouder/1
+Accept: application/json
+
+### Afspraken van leerkracht
+GET {{WebAPI_HostAddress}}/api/afspraken/leerkracht/1
 Accept: application/json
 
 ### Afspraak aanpassen

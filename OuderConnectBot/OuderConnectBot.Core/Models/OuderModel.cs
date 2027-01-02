@@ -19,7 +19,7 @@ namespace CardsBot.Core.Models
         [JsonPropertyName("voorkeur")]
         public string Voorkeur { get; set; } = string.Empty; // "Fysiek" of "Online"
 
-        [JsonPropertyName("kinds")]
-        public List<KindModel>? Kinds { get; set; }
+        [JsonPropertyName("kinderen")]
+        public List<KindModel>? Kinderen { get; set; }
     }
 }

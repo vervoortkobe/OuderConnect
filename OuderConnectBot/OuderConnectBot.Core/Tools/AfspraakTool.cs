@@ -6,7 +6,7 @@ namespace CardsBot.Core.Tools
 {
     public class AfspraakTool : OuderConnectToolBase
     {
-        [Description("Gets all appointments from the API.")]
+        [Description("Gets all parent-teacher appointments (oudercontact-afspraken) from the API.")]
         public async Task<List<AfspraakModel>> GetAllAppointmentsAsync()
         {
             var result = await HttpClient.GetFromJsonAsync<List<AfspraakModel>>("afspraken");
@@ -38,9 +38,19 @@ namespace CardsBot.Core.Tools
             return result ?? new List<AfspraakModel>();
         }
 
-        [Description("Books a new appointment via the API. Requires leerkrachtNaam, onderwerp, datumTijd, modus, locatie and kindId. datumTijd must be in format yyyy-MM-ddTHH:mm. The API automatically rejects double bookings for the same parent.")]
+        [Description("Gets all appointments of one teacher from the API. Use the teacher id from GetLeerkrachtByNaamAsync, GetLeerkrachtByEmailAsync or SearchLeerkrachtenAsync.")]
+        public async Task<List<AfspraakModel>> GetAppointmentsByLeerkrachtAsync(
+            [Description("The id of the teacher")] int leerkrachtId)
+        {
+            var response = await HttpClient.GetAsync($"afspraken/leerkracht/{leerkrachtId}");
+            if (!response.IsSuccessStatusCode) return new List<AfspraakModel>();
+            var result = await response.Content.ReadFromJsonAsync<List<AfspraakModel>>();
+            return result ?? new List<AfspraakModel>();
+        }
+
+        [Description("Books a new parent-teacher appointment (oudercontact-afspraak) via the API. Requires leerkrachtNaam, onderwerp, datumTijd, modus, locatie and kindId. leerkrachtNaam must be the exact name of an existing teacher from SearchLeerkrachtenAsync. datumTijd must be in format yyyy-MM-ddTHH:mm. The API rejects double bookings for the same parent or the same teacher.")]
         public async Task<ToolResult<AfspraakModel>> CreateAppointmentAsync(
-            [Description("Name of the teacher")] string leerkrachtNaam,
+            [Description("Name of an existing teacher, for example Mevrouw Janssens")] string leerkrachtNaam,
             [Description("Subject or topic of the conversation")] string onderwerp,
             [Description("Date and time in format yyyy-MM-ddTHH:mm")] string datumTijd,
             [Description("Appointment type: Fysiek or Online")] string modus,

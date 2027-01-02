@@ -1,11 +1,11 @@
 using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
-using Domain.Model.Kinds;
+using Domain.Model.Kinderen;
 using FluentValidation;
 using MediatR;
 
-namespace Application.CQRS.Kinds;
+namespace Application.CQRS.Kinderen;
 
 public class AddCommand : IRequest<KindDTO>
 {

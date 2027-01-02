@@ -27,7 +27,7 @@ public abstract class GenericRepository<T> : IGenericRepository<T> where T : cla
         return await DbSet.FindAsync(id);
     }
 
-    public async Task<IEnumerable<T>> Find(Expression<Func<T, bool>> predicate)
+    public virtual async Task<IEnumerable<T>> Find(Expression<Func<T, bool>> predicate)
     {
         return await DbSet.Where(predicate).ToListAsync();
     }

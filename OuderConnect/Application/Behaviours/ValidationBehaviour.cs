@@ -20,11 +20,13 @@ public class ValidationBehaviour<TRequest, TResponse>(IEnumerable<IValidator<TRe
             var failures = validationResults
                 .SelectMany(result => result.Errors)
                 .Where(failure => failure is not null)
+                .Select(failure => failure.ErrorMessage)
+                .Distinct()
                 .ToList();
 
             if (failures.Count != 0)
             {
-                throw new ValidationException(string.Join(" ", failures.Select(failure => failure.ErrorMessage)));
+                throw new ValidationException(string.Join(" ", failures));
             }
         }
 

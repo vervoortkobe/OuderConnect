@@ -20,11 +20,14 @@ public class AddCommandValidator : AbstractValidator<AddCommand>
             .NotNull()
             .WithMessage("Afspraak mag niet leeg zijn.");
 
+        RuleFor(x => x.Afspraak)
+            .Must(afspraak => afspraak.LeerkrachtId > 0 || !string.IsNullOrWhiteSpace(afspraak.LeerkrachtNaam))
+            .WithMessage("Kies een leerkracht via leerkrachtId of leerkrachtNaam.");
+
         RuleFor(x => x.Afspraak.LeerkrachtNaam)
-            .Must(naam => !string.IsNullOrWhiteSpace(naam))
-            .WithMessage("LeerkrachtNaam mag niet leeg zijn.")
             .MaximumLength(100)
-            .WithMessage("LeerkrachtNaam mag maximaal 100 tekens bevatten.");
+            .WithMessage("LeerkrachtNaam mag maximaal 100 tekens bevatten.")
+            .When(x => x.Afspraak?.LeerkrachtNaam != null);
 
         RuleFor(x => x.Afspraak.Onderwerp)
             .Must(onderwerp => !string.IsNullOrWhiteSpace(onderwerp))
@@ -58,23 +61,27 @@ public class AddCommandHandler(IUnitOfWork uow, IMapper mapper) : IRequestHandle
     {
         AfspraakHelpers.ValidateModus(request.Afspraak.Modus);
 
+        var leerkracht = await AfspraakHelpers.ResolveLeerkrachtAsync(
+            uow, request.Afspraak.LeerkrachtId, request.Afspraak.LeerkrachtNaam);
+
         var kind = await uow.KindRepository.GetById(request.Afspraak.KindId)
             ?? throw new RelationNotFoundException($"Kind with id {request.Afspraak.KindId} was not found.");
 
         var datumTijd = AfspraakHelpers.NormalizeDatumTijd(request.Afspraak.DatumTijd);
 
-        // Een ouder mag op hetzelfde moment niet twee afspraken hebben (ook niet voor verschillende kinderen).
         await AfspraakHelpers.EnsureNoDoubleBookingAsync(
-            uow, kind.OuderId, datumTijd, null, cancellationToken);
+            uow, kind.OuderId, leerkracht.Id, datumTijd, null, cancellationToken);
 
         var afspraak = new Afspraak
         {
-            LeerkrachtNaam = request.Afspraak.LeerkrachtNaam.Trim(),
+            KindId = kind.Id,
+            Kind = kind,
+            LeerkrachtId = leerkracht.Id,
+            Leerkracht = leerkracht,
             Onderwerp = request.Afspraak.Onderwerp.Trim(),
             DatumTijd = datumTijd,
             Modus = request.Afspraak.Modus,
-            Locatie = request.Afspraak.Locatie.Trim(),
-            KindId = kind.Id
+            Locatie = request.Afspraak.Locatie.Trim()
         };
 
         await uow.AfspraakRepository.Create(afspraak);

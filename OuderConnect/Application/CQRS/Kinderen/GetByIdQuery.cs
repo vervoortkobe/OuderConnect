@@ -3,7 +3,7 @@ using AutoMapper;
 using FluentValidation;
 using MediatR;
 
-namespace Application.CQRS.Kinds;
+namespace Application.CQRS.Kinderen;
 
 public class GetByIdQuery : IRequest<KindDTO?>
 {

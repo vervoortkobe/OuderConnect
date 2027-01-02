@@ -4,8 +4,14 @@ namespace CardsBot.Core.Models
 {
     public class LeerkrachtModel
     {
+        [JsonPropertyName("id")]
+        public int Id { get; set; }
+
         [JsonPropertyName("naam")]
         public string Naam { get; set; } = string.Empty;
+
+        [JsonPropertyName("email")]
+        public string Email { get; set; } = string.Empty;
 
         [JsonPropertyName("vak")]
         public string Vak { get; set; } = string.Empty;

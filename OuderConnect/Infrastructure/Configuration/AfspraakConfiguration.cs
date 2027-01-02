@@ -10,10 +10,6 @@ public class AfspraakConfiguration : IEntityTypeConfiguration<Afspraak>
     {
         builder.HasKey(a => a.Id);
 
-        builder.Property(a => a.LeerkrachtNaam)
-            .IsRequired()
-            .HasMaxLength(100);
-
         builder.Property(a => a.Onderwerp)
             .IsRequired()
             .HasMaxLength(100);
@@ -30,5 +26,7 @@ public class AfspraakConfiguration : IEntityTypeConfiguration<Afspraak>
             .WithMany(k => k.Afspraken)
             .HasForeignKey(a => a.KindId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // De relatie Afspraak -> Leerkracht (en de delete-rule) wordt in LeerkrachtConfiguration geconfigureerd.
     }
 }

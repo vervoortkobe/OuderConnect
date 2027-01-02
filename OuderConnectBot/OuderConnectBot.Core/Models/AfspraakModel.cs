@@ -10,6 +10,24 @@ namespace CardsBot.Core.Models
         [JsonPropertyName("kindId")]
         public int KindId { get; set; }
 
+        [JsonPropertyName("kindNaam")]
+        public string? KindNaam { get; set; }
+
+        [JsonPropertyName("klas")]
+        public string? Klas { get; set; }
+
+        [JsonPropertyName("ouderId")]
+        public int OuderId { get; set; }
+
+        [JsonPropertyName("ouderNaam")]
+        public string? OuderNaam { get; set; }
+
+        [JsonPropertyName("ouderEmail")]
+        public string? OuderEmail { get; set; }
+
+        [JsonPropertyName("leerkrachtId")]
+        public int LeerkrachtId { get; set; }
+
         [JsonPropertyName("leerkrachtNaam")]
         public string LeerkrachtNaam { get; set; } = string.Empty;
 

@@ -1,4 +1,4 @@
-using Application.CQRS.Kinds;
+using Application.CQRS.Kinderen;
 
 namespace Application.CQRS.Ouders;
 
@@ -14,5 +14,5 @@ public class OuderDTO
 
     public string Voorkeur { get; set; } = string.Empty; // "Fysiek" or "Online"
 
-    public List<KindDTO>? Kinds { get; set; }
+    public List<KindDTO>? Kinderen { get; set; }
 }

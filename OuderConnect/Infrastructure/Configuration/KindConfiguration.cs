@@ -1,4 +1,4 @@
-using Domain.Model.Kinds;
+using Domain.Model.Kinderen;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

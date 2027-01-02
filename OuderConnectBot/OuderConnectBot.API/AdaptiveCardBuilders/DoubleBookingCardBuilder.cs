@@ -82,7 +82,7 @@ namespace CardsBot.API.AdaptiveCardBuilders
             body.Add(new
             {
                 type = "TextBlock",
-                text = "Kies een ander tijdslot zodat de ouder niet twee afspraken op hetzelfde moment heeft.",
+                text = "Kies een ander tijdslot zodat de ouder of leerkracht niet dubbel geboekt wordt.",
                 wrap = true,
                 spacing = "Medium"
             });

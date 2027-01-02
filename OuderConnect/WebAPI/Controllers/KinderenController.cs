@@ -1,10 +1,10 @@
-using Application.CQRS.Kinds;
+using Application.CQRS.Kinderen;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebAPI.Controllers;
 
-public class KindsController(IMediator mediator) : ApiControllerBase
+public class KinderenController(IMediator mediator) : ApiControllerBase
 {
     /// <summary>Returns all children.</summary>
     [HttpGet]

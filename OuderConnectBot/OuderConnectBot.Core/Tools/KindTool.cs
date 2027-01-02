@@ -7,17 +7,17 @@ namespace CardsBot.Core.Tools
     public class KindTool : OuderConnectToolBase
     {
         [Description("Gets all children from the API.")]
-        public async Task<List<KindModel>> GetAllKindsAsync()
+        public async Task<List<KindModel>> GetAllKinderenAsync()
         {
-            var result = await HttpClient.GetFromJsonAsync<List<KindModel>>("kinds");
+            var result = await HttpClient.GetFromJsonAsync<List<KindModel>>("kinderen");
             return result ?? new List<KindModel>();
         }
 
         [Description("Gets all children linked to one parent from the API.")]
-        public async Task<List<KindModel>> GetKindsByOuderAsync(
+        public async Task<List<KindModel>> GetKinderenByOuderAsync(
             [Description("The id of the parent")] int ouderId)
         {
-            var result = await HttpClient.GetFromJsonAsync<List<KindModel>>($"kinds/ouder/{ouderId}");
+            var result = await HttpClient.GetFromJsonAsync<List<KindModel>>($"kinderen/ouder/{ouderId}");
             return result ?? new List<KindModel>();
         }
 
@@ -25,7 +25,7 @@ namespace CardsBot.Core.Tools
         public async Task<KindModel?> GetKindByIdAsync(
             [Description("The id of the child")] int id)
         {
-            var response = await HttpClient.GetAsync($"kinds/{id}");
+            var response = await HttpClient.GetAsync($"kinderen/{id}");
             if (!response.IsSuccessStatusCode) return null;
             return await response.Content.ReadFromJsonAsync<KindModel>();
         }
@@ -36,7 +36,7 @@ namespace CardsBot.Core.Tools
             [Description("Class of the child, for example 3A")] string klas,
             [Description("The id of the parent profile the child belongs to")] int ouderId)
         {
-            var response = await HttpClient.PostAsJsonAsync("kinds", new
+            var response = await HttpClient.PostAsJsonAsync("kinderen", new
             {
                 naam = naam,
                 klas = klas,
@@ -53,7 +53,7 @@ namespace CardsBot.Core.Tools
             [Description("New class of the child")] string klas,
             [Description("The id of the parent profile the child belongs to")] int ouderId)
         {
-            var response = await HttpClient.PutAsJsonAsync($"kinds/{id}", new
+            var response = await HttpClient.PutAsJsonAsync($"kinderen/{id}", new
             {
                 naam = naam,
                 klas = klas,
@@ -61,6 +61,31 @@ namespace CardsBot.Core.Tools
             });
 
             return await ToResultAsync<KindModel>(response);
+        }
+
+        [Description("Deletes a child (and all of the child's appointments) via the API. Only use after explicit confirmation from the user.")]
+        public async Task<ToolResult<KindModel>> DeleteKindAsync(
+            [Description("The id of the child to delete")] int id)
+        {
+            var existing = await GetKindByIdAsync(id);
+            var response = await HttpClient.DeleteAsync($"kinderen/{id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                return new ToolResult<KindModel>
+                {
+                    Success = true,
+                    StatusCode = (int)response.StatusCode,
+                    Data = existing
+                };
+            }
+
+            return new ToolResult<KindModel>
+            {
+                Success = false,
+                StatusCode = (int)response.StatusCode,
+                Error = await ReadErrorAsync(response)
+            };
         }
     }
 }

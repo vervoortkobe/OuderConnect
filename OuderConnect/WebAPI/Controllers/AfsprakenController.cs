@@ -35,6 +35,13 @@ public class AfsprakenController(IMediator mediator) : ApiControllerBase
         return Ok(await mediator.Send(new GetByOuderIdQuery { OuderId = ouderId }));
     }
 
+    /// <summary>Returns all parent-teacher appointments for one teacher.</summary>
+    [HttpGet("leerkracht/{leerkrachtId:int}")]
+    public async Task<IActionResult> GetByLeerkrachtId(int leerkrachtId)
+    {
+        return Ok(await mediator.Send(new GetByLeerkrachtIdQuery { LeerkrachtId = leerkrachtId }));
+    }
+
     /// <summary>Creates a new appointment.</summary>
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] AfspraakDTO afspraak)

@@ -1,6 +1,6 @@
-# OuderConnect – AI.NET Challenge 2
+# OuderConnect - AI.NET Challenge 2
 
-OuderConnect is een transactionele Teams-chatbot waarmee ouders hun ouderprofiel, kinderen en afspraken voor het oudercontact kunnen beheren. De bot begrijpt natuurlijke taal (Nederlands), roept de juiste tools aan op de backend-API en antwoordt met gewone tekst of met een Adaptive Card.
+OuderConnect is een transactionele Teams-chatbot waarmee **ouders** hun ouderprofiel, hun kinderen en oudercontact-afspraken kunnen beheren, en waarmee **leerkrachten** hun gegevens, afspraken en vrije tijdsloten voor het oudercontact kunnen opvragen en beheren. De bot begrijpt natuurlijke taal (Nederlands), roept de juiste tools aan op de backend-API en antwoordt met gewone tekst of met een Adaptive Card.
 
 Gemaakt door **Kobe Vervoort** voor het vak AI.NET (Thomas More Hogeschool, Geel).
 
@@ -8,29 +8,38 @@ Gemaakt door **Kobe Vervoort** voor het vak AI.NET (Thomas More Hogeschool, Geel
 
 Het project bestaat uit twee oplossingen in deze repository en een derde oplossing die door de leerkracht gehost wordt:
 
-1. **API-solution (`OuderConnect/`)** – .NET 10 WebAPI volgens dezelfde gelaagde structuur als ChronoSyncAPI, met vier projecten:
-   - `Domain`: domeinentiteiten (`Ouder`, `Kind`, `Afspraak`) en hun relaties.
+1. **API-solution (`OuderConnect/`)** - .NET 10 WebAPI volgens dezelfde gelaagde structuur als ChronoSyncAPI, met vier projecten:
+   - `Domain`: domeinentiteiten (`Ouder`, `Kind`, `Leerkracht`, `Afspraak`) en hun relaties.
    - `Application`: CQRS-queries en -commands met MediatR, DTO's, FluentValidation-validatoren, AutoMapper-profiel, repository- en Unit of Work-interfaces en uitzonderingen.
-   - `Infrastructure`: EF Core `OuderConnectContext`, entiteitsconfiguraties, repositories (met generieke basisrepository), Unit of Work en SQLite-registratie.
+   - `Infrastructure`: EF Core `OuderConnectContext`, entiteitsconfiguraties, repositories (met generieke basisrepository), Unit of Work, seed-data voor leerkrachten en SQLite-registratie.
    - `WebAPI`: `Program` (minimal hosting), controllers die via `IMediator` communiceren, middleware, Swagger en configuratie.
-2. **Bot-solution (`OuderConnectBot/`)** – .NET 10 chatbot-API in twee lagen:
+2. **Bot-solution (`OuderConnectBot/`)** - .NET 10 chatbot-API in twee lagen:
    - `OuderConnectBot.API`: `POST /api/chat`, `ChatController`, 5 Adaptive Card builders en getypeerde response-DTO's.
    - `OuderConnectBot.Core`: `DependencyInjection`, de AI-agent (Microsoft Agents AI + OpenAI), `AgentChatService`, tools en modellen.
-3. **AzureBot-solution** – de EchoBot van de leerkracht die op Azure gehost wordt. Deze oplossing zit **niet** in deze repository. De AzureBot stuurt berichten door naar `POST /api/chat` van de Bot API (lokaal bereikbaar via Ngrok).
+3. **AzureBot-solution** - de EchoBot van de leerkracht die op Azure gehost wordt. Deze oplossing zit **niet** in deze repository. De AzureBot stuurt berichten door naar `POST /api/chat` van de Bot API (lokaal bereikbaar via Ngrok).
 
-### Database (3 tabellen, 1-op-veel)
+### Database (4 tabellen, 1-op-veel)
 
 ```
-Ouder (1) ──< Kind (1) ──< Afspraak
+Ouder (1) ──< Kind (1) ──< Afspraak >── (1) Leerkracht
 ```
 
-| Entiteit  | Velden |
-|-----------|--------|
-| `Ouder`   | `Id`, `Naam`, `Email` (uniek), `TelefoonNummer`, `Voorkeur` (`Fysiek` of `Online`) |
-| `Kind`    | `Id`, `Naam`, `Klas`, `OuderId` |
-| `Afspraak`| `Id`, `KindId`, `LeerkrachtNaam`, `Onderwerp`, `DatumTijd`, `Modus` (`Fysiek` of `Online`), `Locatie` |
+| Entiteit    | Velden |
+|-------------|--------|
+| `Ouder`     | `Id`, `Naam`, `Email` (uniek), `TelefoonNummer`, `Voorkeur` (`Fysiek` of `Online`) |
+| `Kind`      | `Id`, `Naam`, `Klas`, `OuderId` |
+| `Leerkracht`| `Id`, `Naam`, `Email` (uniek), `Vak`, `Klas`, `IsKlastitularis`, `Lokaal`, `FotoUrl`, `TeamsUrl` |
+| `Afspraak`  | `Id`, `KindId`, `LeerkrachtId`, `Onderwerp`, `DatumTijd`, `Modus` (`Fysiek` of `Online`), `Locatie` |
 
-De SQLite-database (`ouderconnect.db`) wordt bij de eerste start automatisch aangemaakt met `EnsureCreated()`.
+Een **`Afspraak` is een oudercontact-afspraak**: een gesprek tussen een ouder (via zijn/haar kind) en een leerkracht. Daarom koppelt `Afspraak` zowel aan `Kind` (dat naar de ouder verwijst) als aan `Leerkracht`.
+
+De SQLite-database (`ouderconnect.db`) wordt bij de eerste start automatisch aangemaakt met `EnsureCreated()`. De acht leerkrachten worden via EF Core seed-data (`HasData`) aangemaakt.
+
+> **Let op:** als je al een oudere `ouderconnect.db` had van voor de uitbreiding met `Leerkracht` en `Kinderen`, verwijder die eerst (of gebruik `docker compose down -v` voor het Docker-volume). De database wordt dan opnieuw aangemaakt met het juiste schema.
+
+## Waarom een `LeerkrachtDTO`?
+
+De chatbot is er voor twee doelgroepen: ouders en leerkrachten. Daarom is `Leerkracht` een volwaardige entiteit in `Domain` geworden, met een `LeerkrachtDTO` en CQRS-queries in `Application`, een repository in `Infrastructure` en endpoints in `WebAPI`. De vroegere demo-catalogus in de bot is verwijderd; de bot haalt leerkrachten nu via de API op, zodat er één bron van waarheid is.
 
 ## API-endpoints
 
@@ -44,24 +53,31 @@ Basis-URL lokaal: `http://localhost:5000`
 | `GET`    | `/api/ouders/by-email?email=...` | Ouder opzoeken op e-mailadres |
 | `POST`   | `/api/ouders` | Ouder aanmaken |
 | `PUT`    | `/api/ouders/{id}` | Ouder aanpassen |
-| `DELETE` | `/api/ouders/{id}` | Ouder verwijderen |
-| `GET`    | `/api/kinds` | Alle kinderen |
-| `GET`    | `/api/kinds/{id}` | Eén kind |
-| `GET`    | `/api/kinds/ouder/{ouderId}` | Kinderen van één ouder |
-| `POST`   | `/api/kinds` | Kind aanmaken |
-| `PUT`    | `/api/kinds/{id}` | Kind aanpassen |
-| `DELETE` | `/api/kinds/{id}` | Kind verwijderen |
-| `GET`    | `/api/afspraken` | Alle afspraken |
+| `DELETE` | `/api/ouders/{id}` | Ouder verwijderen (cascade naar kinderen en afspraken) |
+| `GET`    | `/api/kinderen` | Alle kinderen |
+| `GET`    | `/api/kinderen/{id}` | Eén kind |
+| `GET`    | `/api/kinderen/ouder/{ouderId}` | Kinderen van één ouder |
+| `POST`   | `/api/kinderen` | Kind aanmaken |
+| `PUT`    | `/api/kinderen/{id}` | Kind aanpassen |
+| `DELETE` | `/api/kinderen/{id}` | Kind verwijderen (cascade naar afspraken) |
+| `GET`    | `/api/leerkrachten?naam=&vak=&klas=` | Leerkrachten (optioneel gefilterd) |
+| `GET`    | `/api/leerkrachten/{id}` | Eén leerkracht |
+| `GET`    | `/api/leerkrachten/by-email?email=...` | Leerkracht opzoeken op e-mailadres |
+| `GET`    | `/api/leerkrachten/by-naam?naam=...` | Leerkracht opzoeken op exacte volledige naam |
+| `GET`    | `/api/afspraken` | Alle oudercontact-afspraken |
 | `GET`    | `/api/afspraken/{id}` | Eén afspraak |
 | `GET`    | `/api/afspraken/kind/{kindId}` | Afspraken van één kind |
 | `GET`    | `/api/afspraken/ouder/{ouderId}` | Afspraken van alle kinderen van één ouder |
+| `GET`    | `/api/afspraken/leerkracht/{leerkrachtId}` | Afspraken van één leerkracht |
 | `POST`   | `/api/afspraken` | Afspraak boeken (**409 Conflict** bij dubbele boeking) |
 | `PUT`    | `/api/afspraken/{id}` | Afspraak aanpassen (ook dubbele-boekingcontrole) |
 | `DELETE` | `/api/afspraken/{id}` | Afspraak annuleren |
 
-**Dubbele boeking voorkomen:** de API weigert (HTTP 409) een nieuwe of aangepaste afspraak wanneer dezelfde ouder al een afspraak heeft op hetzelfde tijdstip (binnen 1 minuut). De foutmelding wordt als ProblemDetails teruggegeven en door de bot omgezet in een waarschuwende Adaptive Card.
+Een afspraak kan zowel met `leerkrachtId` als met de exacte `leerkrachtNaam` worden aangemaakt of aangepast; de API controleert dat de leerkracht bestaat.
 
-Foutafhandeling gebeurt centraal via middleware: `400` bij ongeldige invoer, `404` wanneer iets niet bestaat, `409` bij conflicten.
+**Dubbele boeking voorkomen:** de API weigert (HTTP 409) een nieuwe of aangepaste afspraak wanneer dezelfde ouder op hetzelfde tijdstip al een afspraak heeft (binnen 1 minuut) **of** wanneer dezelfde leerkracht op dat tijdstip al een afspraak heeft. De foutmelding wordt als ProblemDetails teruggegeven en door de bot omgezet in een waarschuwende Adaptive Card.
+
+Foutafhandeling gebeurt centraal via middleware: `400` bij ongeldige invoer (FluentValidation via `ValidationBehaviour`), `404` wanneer iets niet bestaat, `409` bij conflicten.
 
 ## Bot: tools en Adaptive Cards
 
@@ -87,29 +103,25 @@ AIAgent agent = chatClient.AsAIAgent(
 - **Model:** `gpt-4o-mini` (instelbaar via `OpenAI:Model`).
 - **API-sleutel:** uitsluitend de environment variable `OPENAI_API_KEY` (de enige waarde die niet uit `appsettings.json` komt).
 - **Sessies:** `AgentChatService` bewaart per `sessionId` een `AgentSession`, zodat de bot gesprekscontext onthoudt.
-- **Instructies:** de systeemprompt beschrijft de werkwijze en de exacte JSON-antwoordformaten die de bot gebruikt voor de Adaptive Cards.
+- **Instructies:** de systeemprompt beschrijft de werkwijze voor zowel ouders als leerkrachten en de exacte JSON-antwoordformaten die de bot gebruikt voor de Adaptive Cards.
 
-### Tools (19, verspreid over 4 toolklassen)
+### Tools (25, verspreid over 4 toolklassen)
 
 De tools staan in aparte bestanden onder `OuderConnectBot.Core/Tools/` en erven van `OuderConnectToolBase` (die de `HttpClient` met `OuderConnectApi:Url` uit `appsettings.json` en gedeelde helpers bevat):
 
-- `OuderTool.cs` – **Ouders:** `GetAllOudersAsync`, `GetOuderByIdAsync`, `GetOuderByEmailAsync`, `CreateOuderAsync`, `UpdateOuderAsync`
-- `KindTool.cs` – **Kinderen:** `GetAllKindsAsync`, `GetKindsByOuderAsync`, `GetKindByIdAsync`, `CreateKindAsync`, `UpdateKindAsync`
-- `AfspraakTool.cs` – **Afspraken:** `GetAllAppointmentsAsync`, `GetAppointmentByIdAsync`, `GetAppointmentsByKindAsync`, `GetAppointmentsByOuderAsync`, `CreateAppointmentAsync` (vereist `kindId` + 5 andere velden), `UpdateAppointmentAsync`, `CancelAppointmentAsync`
-- `LeerkrachtTool.cs` – **Planning:** `GetAvailableSlotsAsync` (berekent vrije/bezette blokken van 20 min tussen 16:00 en 20:00), `SearchLeerkrachtenAsync` (zoekt in een demo-leerkrachtencatalogus op naam, vak en klas; bevat klastitularis, lokaal, foto en Teams-link)
+- `OuderTool.cs` - **Ouders:** `GetAllOudersAsync`, `GetOuderByIdAsync`, `GetOuderByEmailAsync`, `CreateOuderAsync`, `UpdateOuderAsync`, `DeleteOuderAsync`
+- `KindTool.cs` - **Kinderen:** `GetAllKinderenAsync`, `GetKinderenByOuderAsync`, `GetKindByIdAsync`, `CreateKindAsync`, `UpdateKindAsync`, `DeleteKindAsync`
+- `AfspraakTool.cs` - **Oudercontact-afspraken:** `GetAllAppointmentsAsync`, `GetAppointmentByIdAsync`, `GetAppointmentsByKindAsync`, `GetAppointmentsByOuderAsync`, `GetAppointmentsByLeerkrachtAsync`, `CreateAppointmentAsync` (vereist `kindId` + 5 andere velden), `UpdateAppointmentAsync`, `CancelAppointmentAsync`
+- `LeerkrachtTool.cs` - **Leerkrachten en planning:** `SearchLeerkrachtenAsync` (zoekt via de API op naam, vak en klas), `GetLeerkrachtByIdAsync`, `GetLeerkrachtByEmailAsync`, `GetLeerkrachtByNaamAsync`, `GetAvailableSlotsAsync` (berekent vrije/bezette blokken van 20 min tussen 16:00 en 20:00 voor een leerkracht op een datum)
 
-`ToolExtensions.CreateToolsFrom(instance)` zet via reflectie alle publieke methodes van een toolklasse om naar `AITool`s. In `DependencyInjection.cs` wordt dit rechtstreeks in de `tools`-collectie van `AsAIAgent` gebruikt:
-
-```csharp
-tools: [
-    .. ToolExtensions.CreateToolsFrom(ouderTool),
-    .. ToolExtensions.CreateToolsFrom(kindTool),
-    .. ToolExtensions.CreateToolsFrom(afspraakTool),
-    .. ToolExtensions.CreateToolsFrom(leerkrachtTool)
-]
-```
+`ToolExtensions.CreateToolsFrom(instance)` zet via reflectie alle publieke methodes van een toolklasse om naar `AITool`s. In `DependencyInjection.cs` wordt dit rechtstreeks in de `tools`-collectie van `AsAIAgent` gebruikt.
 
 Schrijfacties geven een gestructureerd `ToolResult<T>` terug (`success`, `statusCode`, `data`, `error`), zodat de AI een 409-conflict kan herkennen en correct kan reageren.
+
+### Ondersteunde gesprekken
+
+- **Ouders:** ouderprofiel aanmaken/opzoeken/aanpassen/verwijderen, kinderen toevoegen/aanpassen/verwijderen, vrije tijdsloten opvragen, oudercontact-afspraken boeken, aanpassen, annuleren en overzichten bekijken.
+- **Leerkrachten:** zich identificeren via naam of e-mail, hun afspraken en agenda bekijken (met kind, klas, ouder en onderwerp), vrije tijdsloten opvragen, leerkrachten zoeken op naam/vak/klas en bestaande afspraken aanpassen of annuleren.
 
 ### Adaptive Cards (5)
 
@@ -119,11 +131,11 @@ De `ChatController` volgt de lesaanpak: hij controleert met `HasKey` welke JSON-
 |-------|--------------|--------|
 | `ParentCreatedCardBuilder` | `parent` | Ouderprofiel aangemaakt |
 | `KindCreatedCardBuilder` | `kind` | Kind toegevoegd |
-| `AppointmentBookedCardBuilder` | `appointment` | Afspraak geboekt met datum, leerkracht, locatie |
+| `AppointmentBookedCardBuilder` | `appointment` | Afspraak geboekt met datum, leerkracht, kind, ouder en locatie |
 | `AppointmentCancelledCardBuilder` | `cancelled` | Afspraak geannuleerd, tijdslot opnieuw vrij |
 | `DoubleBookingCardBuilder` | `conflict` | Dubbele boeking voorkomen + foutmelding |
 
-Alle andere antwoorden (overzichten, vragen, foutmeldingen) worden als gewone tekst teruggegeven.
+Alle andere antwoorden (overzichten, leerkrachtoverzichten, vragen, foutmeldingen) worden als gewone tekst teruggegeven.
 
 ### Chat-endpoint
 
@@ -208,7 +220,7 @@ docker compose up --build
 ## Belangrijke opmerkingen
 
 - De **AzureBot/EchoBot van de leerkracht** is niet opgenomen in deze repository; enkel de Bot API die de berichten van de AzureBot ontvangt.
-- De **leerkrachtencatalogus** (`LeerkrachtCatalog`) is demo-data in de bot, omdat leerkrachten niet in de databank zitten. Afspraken, ouders en kinderen worden wél echt in de SQLite-database opgeslagen via de WebAPI.
+- De **leerkrachten** zitten nu in de SQLite-database en worden bij de eerste start geseed. De bot gebruikt daarvoor de gewone API-endpoints en dus geen statische catalogus meer.
 - De **afbeeldingen** op de Adaptive Cards worden gehost via de Flaticon CDN en vereisen internettoegang in Teams.
-- De **database** wordt niet vooraf meegeleverd; ze wordt bij de eerste start van de WebAPI aangemaakt.
+- De **database** wordt niet vooraf meegeleverd; ze wordt bij de eerste start van de WebAPI aangemaakt. Verwijder een oude database als het schema gewijzigd is.
 - De API-tests zijn uitgevoerd met de WebAPI en Bot API lokaal; de Teams-integratie zelf hangt af van de AzureBot van de leerkracht.

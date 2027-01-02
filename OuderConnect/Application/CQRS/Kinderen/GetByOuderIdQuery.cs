@@ -3,7 +3,7 @@ using AutoMapper;
 using FluentValidation;
 using MediatR;
 
-namespace Application.CQRS.Kinds;
+namespace Application.CQRS.Kinderen;
 
 public class GetByOuderIdQuery : IRequest<IEnumerable<KindDTO>>
 {
@@ -24,7 +24,7 @@ public class GetByOuderIdQueryHandler(IUnitOfWork uow, IMapper mapper) : IReques
 {
     public async Task<IEnumerable<KindDTO>> Handle(GetByOuderIdQuery request, CancellationToken cancellationToken)
     {
-        var kinds = await uow.KindRepository.Find(k => k.OuderId == request.OuderId);
-        return mapper.Map<IEnumerable<KindDTO>>(kinds);
+        var kinderen = await uow.KindRepository.Find(k => k.OuderId == request.OuderId);
+        return mapper.Map<IEnumerable<KindDTO>>(kinderen);
     }
 }

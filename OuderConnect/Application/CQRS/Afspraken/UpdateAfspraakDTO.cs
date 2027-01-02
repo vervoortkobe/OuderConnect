@@ -4,6 +4,8 @@ public class UpdateAfspraakDTO
 {
     public string? LeerkrachtNaam { get; set; }
 
+    public int? LeerkrachtId { get; set; }
+
     public string? Onderwerp { get; set; }
 
     public DateTime? DatumTijd { get; set; }

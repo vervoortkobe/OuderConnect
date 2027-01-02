@@ -26,7 +26,7 @@ public class OuderConfiguration : IEntityTypeConfiguration<Ouder>
             .IsRequired()
             .HasMaxLength(20);
 
-        builder.HasMany(o => o.Kinds)
+        builder.HasMany(o => o.Kinderen)
             .WithOne(k => k.Ouder)
             .HasForeignKey(k => k.OuderId)
             .OnDelete(DeleteBehavior.Cascade);
