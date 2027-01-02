@@ -187,7 +187,7 @@ Antwoord:
    ```powershell
    dotnet run --project OuderConnect\WebAPI
    ```
-   De SQLite-database wordt automatisch aangemaakt in `OuderConnect\WebAPI\data\ouderconnect.db`. Swagger is in de Development-omgeving bereikbaar op `http://localhost:5000/swagger`.
+   De SQLite-database wordt automatisch aangemaakt in `OuderConnect\WebAPI\data\ouderconnect.db`. Swagger is bereikbaar op `http://localhost:5000/swagger`.
 3. Start de Bot API (poort 5001), in een tweede terminal:
    ```powershell
    dotnet run --project OuderConnectBot\OuderConnectBot.API
@@ -218,7 +218,7 @@ $env:OPENAI_API_KEY = "sk-..."
 docker compose up --build
 ```
 
-- WebAPI: `http://localhost:5000` (database in het volume `ouderconnect-data`)
+- WebAPI: `http://localhost:5000` (database in het volume `ouderconnect-data`), Swagger op `http://localhost:5000/swagger`
 - Bot API: `http://localhost:5001`
 - De containers gebruiken intern `http://ouderconnect-webapi:5000/api/` als API-URL (ingesteld in `OuderConnectBot.API/appsettings.Production.json`).
 - Enkel `OPENAI_API_KEY` wordt als environment variable aan de Bot API-container meegegeven.

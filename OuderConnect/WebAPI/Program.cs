@@ -3,6 +3,7 @@ using Infrastructure.Contexts;
 using Infrastructure.Extensions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 using WebAPI.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -41,7 +42,15 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "OuderConnect WebAPI",
+        Version = "v1",
+        Description = "API voor ouders, kinderen, vakken, leerkrachten en oudercontact-afspraken."
+    });
+});
 
 var app = builder.Build();
 
@@ -52,11 +61,13 @@ using (var scope = app.Services.CreateScope())
     context.Database.EnsureCreated();
 }
 
-if (app.Environment.IsDevelopment())
+// Swagger is in elke omgeving beschikbaar (lokaal en in Docker) op /swagger.
+app.UseSwagger();
+app.UseSwaggerUI(options =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "OuderConnect WebAPI v1");
+    options.DocumentTitle = "OuderConnect WebAPI - Swagger";
+});
 
 app.UseCors("AllowAll");
 
